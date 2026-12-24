@@ -14,12 +14,11 @@ html:has(#preorder[open]){overflow:hidden}
 #preorder .consent{cursor:pointer;display:flex;align-items:flex-start;gap:11px;font-size:13px;font-weight:400}
 #preorder .consent input{accent-color:var(--red);margin:0;width:20px;height:20px;flex:none;cursor:pointer}
 #preorder .red{width:100%;height:50px;font-size:15px;border-radius:14px}
-#preorder p{font-size:12px;line-height:1.5;text-align:center;color:#646464;margin-top:-7px}
-#preorder p.checked{color:var(--ink);font-weight:500;background:var(--bg);padding:10px;border-radius:10px}
 @media(prefers-reduced-motion:no-preference){
  #preorder[open]{animation:preorder-in .2s ease-out}
  @keyframes preorder-in{from{opacity:0;transform:translateY(10px)}}
 }
+@media(max-width:760px){.hero .stage{margin-bottom:clamp(38px,11vw,52px)}}
 </style></head>
 <body id="home">
 <header><div class="wrap"><a href="https://demiand.ru/"><img src="demiand-logo.svg" class="logo" alt="DEMIAND"></a>
@@ -90,16 +89,15 @@ html:has(#preorder[open]){overflow:hidden}
 </svg></button><a class="phone" href="tel:+74953209492">+7 (495) 320-94-92</a></div></section>
 </main><footer class="wrap"><img class="logo" src="demiand-logo.svg" alt="DEMIAND"><a href="#home">Наверх ↑</a></footer>
 <dialog id="model"><button class="exit" aria-label="Закрыть">×</button><div class="palette"><button data-color="black" aria-pressed="true">Чёрный</button><button data-color="white">Белый</button></div><p class="instruction">Проведите по модели, чтобы повернуть её</p><iframe title="Обзор аэрогриля NEGRONI в 3D" allowfullscreen></iframe><div class="bottom"><button id="fallback">К фотографиям</button> · <a id="direct" target="_blank" rel="noopener">Открыть отдельно ↗</a></div></dialog>
-<dialog id="preorder" aria-labelledby="preorder-title" aria-describedby="preorder-note">
+<dialog id="preorder" aria-labelledby="preorder-title">
 <button class="dismiss" type="button" aria-label="Закрыть форму" autofocus><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
 <div class="tag">Аэрогриль NEGRONI DK-5000</div>
 <h2 id="preorder-title">Оформить предзаказ</h2>
 <form method="dialog" autocomplete="off">
 <label class="field">E-mail<input type="email" placeholder="mail@example.ru" autocapitalize="none" spellcheck="false" required></label>
-<label class="field">Телефон<input type="tel" placeholder="+7 (___) ___-__-__" maxlength="25" required></label>
+<label class="field">Телефон<input type="tel" placeholder="+7 (___) ___-__-__" inputmode="numeric" required></label>
 <label class="consent"><input type="checkbox" required><span>Даю согласие на сбор и обработку моих персональных данных</span></label>
 <button type="submit" class="red">Оформить предзаказ</button>
-<p id="preorder-note" role="status">Тестовая форма. Данные не отправляются и не сохраняются.</p>
 </form>
 </dialog>
 <script>
@@ -107,9 +105,8 @@ html:has(#preorder[open]){overflow:hidden}
  const dialog=document.getElementById('preorder');
  const form=dialog.querySelector('form');
  const phone=form.querySelector('input[type=tel]');
- const note=document.getElementById('preorder-note');
- const initial=note.textContent;
- function resetNote(){note.textContent=initial;note.classList.remove('checked')}
+ const submit=form.querySelector('button[type=submit]');
+ function resetNote(){submit.textContent='Оформить предзаказ'}
  document.querySelectorAll('[aria-controls="preorder"]').forEach(button=>{
    button.addEventListener('click',()=>dialog.showModal());
  });
@@ -121,18 +118,48 @@ html:has(#preorder[open]){overflow:hidden}
  });
  dialog.addEventListener('close',()=>{form.reset();phone.setCustomValidity('');resetNote()});
  form.addEventListener('input',resetNote);
- function validatePhone(){
-   const number=phone.value.replace(/[\s()–-]/g,'');
-   phone.setCustomValidity(/^\+?\d{10,15}$/.test(number)?'':'Введите номер телефона от 10 до 15 цифр');
+ function formatPhone(){
+   const value=phone.value;
+   const cursor=phone.selectionStart??value.length;
+   let digits=value.replace(/\D/g,'');
+   const prefix=/^\s*\+7/.test(value)||(/^[78]/.test(digits)&&digits.length!==10);
+   if(prefix) digits=digits.slice(1);
+   digits=digits.slice(0,10);
+   let formatted='';
+   for(let i=0;i<digits.length;i++){
+     formatted+=({0:'+7 (',3:') ',6:'-',8:'-'}[i]||'')+digits[i];
+   }
+   if(!digits&&prefix&&value.length===1)formatted='+7 (';
+   const count=value.slice(0,cursor).replace(/\D/g,'').length-(prefix?1:0);
+   phone.value=formatted;
+   let pos=4;
+   if(cursor===value.length)pos=formatted.length;
+   else for(let j=0;j<count&&pos<formatted.length;){if(/\d/.test(formatted[pos++]))j++}
+   phone.setSelectionRange(pos,pos);
+   phone.setCustomValidity(digits.length===10?'':'Введите номер полностью');
  }
- phone.addEventListener('input',validatePhone);
+ phone.addEventListener('beforeinput',e=>{
+   const pos=phone.selectionStart;
+   if(e.inputType==='deleteContentBackward'&&pos===phone.selectionEnd&&pos>4){
+     let start=pos;
+     while(start>4&&!/\d/.test(phone.value[start-1]))start--;
+     if(start!==pos)phone.setSelectionRange(start-1,pos);
+   }
+ });
+ phone.addEventListener('input',formatPhone);
+ phone.addEventListener('paste',e=>{
+   const text=e.clipboardData?.getData('text')||'';
+   if(text.replace(/\D/g,'').length<10)return;
+   e.preventDefault();
+   phone.value=text;
+   formatPhone();
+   resetNote();
+ });
  form.addEventListener('submit',event=>{
    event.preventDefault();
-   validatePhone();
-   if(!form.reportValidity())return;
-   note.classList.add('checked');
-   note.textContent='Форма заполнена. Это тест, предзаказ не оформлен. Данные не отправлены.';
+   formatPhone();
+   if(form.reportValidity())submit.textContent='Приём заявок пока закрыт';
  });
 })();
 </script>
-<script src="main.js?v=61"></script></body></html>
+<script src="main.js?v=62"></script></body></html>
