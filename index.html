@@ -4,6 +4,7 @@ html:has(#preorder[open]){overflow:hidden}
 #preorder::backdrop{background:rgba(15,14,13,.46);backdrop-filter:blur(5px)}
 #preorder .dismiss{position:absolute;top:15px;right:15px;border-radius:50%;width:36px;height:36px;background:var(--bg);display:grid;place-items:center}
 #preorder .dismiss:hover{background:#eee}
+#preorder .dismiss:focus-visible{outline:none;background:#e8e8e8}
 #preorder .tag{font-size:14px;padding-right:32px;min-height:26px;margin-bottom:6px}
 #preorder h2{font-size:clamp(21px,5.6vw,27px);letter-spacing:-.03em}
 #preorder form{display:grid;gap:18px;margin-top:24px}
