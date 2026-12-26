@@ -113,14 +113,46 @@ function trace(node,fn){
 const journey=$('.journey'),hero=$('.hero');
 const ease=q=>{q=clamp(q);return q*q*(3-2*q)};
 let journeyProgress=0,renderScene=null,scrollLength=0,scrollStart=0;
+const take=({food:1,studio:2})[new URLSearchParams(location.search).get('scene')]||0;
+hero.dataset.take=String(take);
+if(take===1){
+ $('.panelStory .tag').textContent='Три способа запекания';
+ $('.panelStory h2').innerHTML='С паром <br>или до хруста?';
+ $('.panelStory p').textContent='Пар помогает филе остаться сочным. Для румяной корочки добавьте обдув, а картофель фри запекайте горячим воздухом без пара.';
+}
+const copyLayers=[$('.name'),$('.panelStory'),$('.insideStory')];
+const cues=$('.hero .actions');
+const beat=(v,a,b)=>ease((v-a)/(b-a));
+const band=(v,a,b,c,d)=>beat(v,a,b)*(1-beat(v,c,d));
+let scriptState={};
+function direct(q){
+ if(scriptState.position===q&&scriptState.width===hero.clientWidth)return;
+ const phone=innerWidth<=760;
+ const focus=band(q,.125,.36,.53,.78);
+ const cross=band(q,.06,.24,.25,.39)+band(q,.51,.655,.66,.82);
+ const enter=1-beat(q,.055,.195),panel=band(q,.26,.38,.515,.615),meal=beat(q,.705,.835);
+ const fade=phone?[1-beat(q,.16,.22),band(q,.225,.31,.565,.63),beat(q,.65,.73)]:[enter,panel,meal];
+ hero.style.setProperty('--blackout',take===2?band(q,.09,.24,.63,.74):0);
+ const stage=$('.stage');
+ const scale=phone?1+.074*cross:1+(.265+.02*take)*cross+.07*focus;
+ const mobileY=phone?cross*-8:0;
+ const offset=phone?0:(-.453*focus-.016*cross)*hero.clientWidth;
+ stage.style.transform='translate3d('+offset+'px,'+mobileY+'%,0) scale('+scale+')';
+ hero.style.setProperty('--shift',focus);
+ hero.style.setProperty('--cover',Math.min(1,cross+focus*.36));
+ hero.style.setProperty('--story',q);
+ copyLayers.forEach((node,k)=>{
+  node.style.opacity=fade[k];
+  node.style.transform='translate3d('+((1-fade[k])*(k===1?38:-36))+'px,0,0)';
+  const hidden=String(fade[k]<.025);
+  if(node.getAttribute('aria-hidden')!==hidden)node.setAttribute('aria-hidden',hidden)
+ });
+ const show=phone?1:Math.max(enter,meal);
+ cues.style.opacity=show;cues.inert=show<.4;
+ scriptState={focus,cross,phone,scale,position:q,width:hero.clientWidth};
+}
 function setKitchen(p){
- journeyProgress=p;journey.style.setProperty('--scroll',p);
- const phase=p>.605;
- if($('.insideStory').getAttribute('aria-hidden')!==String(!phase)){
-  $('.insideStory').setAttribute('aria-hidden',!phase);
-  $('.name').setAttribute('aria-hidden',phase);
- }
- renderScene?.(p)
+ journeyProgress=p;journey.style.setProperty('--scroll',p);renderScene?.(p)
 }
 function measureJourney(){
  journey.classList.toggle('live',!reduced&&!!renderScene&&innerHeight>440);
@@ -157,7 +189,7 @@ if(!reduced){
  const rise=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
   if(isIntersecting){target.classList.remove('pending');rise.unobserve(target)}
  }),{rootMargin:'0px 0px 4% 0px'});
- all('section:not(#flat):not(#basket) h2,.compare3 article,.triplet>div,.twins>.unit,.specgrid>div,.figures>div,.offer>div').forEach((el,j)=>{
+ all('section:not(#modes):not(#flat):not(#basket) h2,.triplet>div,.twins>.unit,.specgrid>div,.figures>div,.offer>div').forEach((el,j)=>{
   if(el.getBoundingClientRect().top<innerHeight)return;
   el.classList.add('rise','pending');el.style.transitionDelay=(el.matches('h2')?0:[...el.parentElement.children].indexOf(el)*65)+'ms';rise.observe(el)
  });
@@ -202,10 +234,8 @@ cuts.forEach((step,k)=>{
 // Keep the same interaction while the GLB loads and on devices without WebGL.
 const standby=$('.backup'),stageHost=$('.stage');
 stageHost.classList.add('standby');
-renderScene=p=>{
- const src=p<.605?'black.webp':'blackopen-strip.svg';
- if(standby.getAttribute('src')!==src)standby.src=src
-};
+renderScene=p=>{direct(p);standby.src=p>.63?'blackopen-strip.svg':'black.webp'};
+setTimeout(()=>{if(!stageHost.classList.contains('ready'))stageHost.classList.add('still')},5200);
 requestAnimationFrame(measureJourney);
 
 const signals=[['Паровое запекание','Синий свет — аэрогриль готовит с паром.'],['Приготовление','Тёплый белый свет горит, пока блюдо готовится.'],['Пауза','Янтарный свет загорается при паузе или когда выдвинута чаша.'],['Готово','Пропустили звуковой сигнал? Зелёная полоса подскажет, что пора подавать блюдо.'],['Ожидание','Розовая подсветка показывает, что прибор ждёт запуска.'],['Ошибка','Красный сигнал просит проверить сообщение на панели.']];
@@ -308,13 +338,7 @@ function updateChapters(){
   const index=Math.min(2,Math.floor(phone*3));if(index!==appScroll){appScroll=index;app.choose(index)}
   $('.real').style.transform='perspective(1050px) rotateY('+((phone-.5)*34)+'deg) rotateX('+((.5-phone)*12)+'deg)'
  }else $('.real').style.transform='';
- const modes=$('.compare3').getBoundingClientRect();
- if(modes.top<innerHeight&&modes.bottom>0){
-  const u=ease((innerHeight-modes.top)/(.63*innerHeight));
-  tiles.forEach((card,j)=>{
-   card.style.transform='perspective(1200px) translateX('+((j-1)*-42*(1-u))+'%) rotateY('+((1-u)*(j-1)*30)+'deg) scale('+(.82+.18*u)+')'
-  })
- }
+
 }
 window.addEventListener('resize',refreshScenes);
 new ResizeObserver(refreshScenes).observe(thermal);
@@ -4390,9 +4414,9 @@ vMeal=position;`),N.fragmentShader=`varying vec3 vMeal;
       outgoingLight=baked/(1.+.23*baked);
       #include <opaque_fragment>
     `)})});// Render extra floor below the original frame, without stretching the appliance.
-t.style.height="120%";
+t.style.height="158%";
 t.style.bottom="auto";
-t.style.maskImage="linear-gradient(black 88%,transparent 100%)";
+t.style.maskImage="none";
 s.setViewOffset(1210,1000,0,0,1210,1200);
 // The drawer travels along the appliance's own rails. Keep its lighting and contents attached.
 const moving=[0,1,2,3,4,5,6,7,15,17,26,34,35,36,37,38].map(k=>l.children[k]).map(node=>[node,node.position.z]);
@@ -4483,14 +4507,10 @@ thermalCanvas.onpointerdown=ev=>{thermalCanvas.setPointerCapture(ev.pointerId);d
 thermalCanvas.onpointermove=ev=>{if(drag)spinTarget=drag[1]-(ev.clientX-drag[0])*5/thermalCanvas.clientWidth};
 thermalCanvas.onlostpointercapture=()=>drag=null;
 thermalCanvas.onkeydown=ev=>{if(['ArrowLeft','ArrowRight'].includes(ev.key)){spinTarget+=ev.key==='ArrowLeft'?.3:-.3;ev.preventDefault()}};
-hero.addEventListener('pointermove',ev=>{
- if(ev.pointerType==='mouse'&&!M&&!e){const rect=hero.getBoundingClientRect();aim=((ev.clientX-rect.left)/rect.width-.5)*.32}
-});
-hero.onpointerleave=()=>aim=0;
 function selectScene(mode){
  if(mode===lastScene)return;
  lastScene=mode;
- const cut=mode===1;
+ effects.visible=mode===0;const cut=mode===1;
  rig.visible=cut;p.visible=!cut;
  l.children.forEach((node,k)=>node.visible=shown[k]&&(!cut||tray.has(node)));
  ledMaterial.emissive.copy(normalGlow);ledMaterial.color.copy(normalBand);
@@ -4534,44 +4554,144 @@ function signalFrame(clock){
  look(mainCamera,(motion.light-.5)*1.85+.22*Math.sin(clock*.67),.14+.08*Math.sin(clock*.51),1.045,0,0);
  copyFrame(1);$('.product').classList.add('rendered')
 }
+// The light trail, its soft penumbra and its highlights share one world-space path.
+const effects=new Ai();i.add(effects);
+const fx={time:heat.time,turn:{value:0},gain:{value:0}};
+for(let layer=0;layer<5;layer++){
+ const streak=new te(new _i(1,1,240,1),new We({side:2,depthWrite:false,transparent:true,
+ uniforms:{...fx,layer:{value:layer}},
+ vertexShader:`uniform float turn,layer,time;varying vec2 v;
+ void main(){
+  v=uv;float t=uv.x;
+  float a=turn*7.7-t*5.7+layer*.048;
+  float r=.30+.048*sin(t*4.4+turn*3.)+.005*layer;
+  float h=.025+.165*(t-.5)+.058*sin(a+turn*3.)+.006*layer;
+  vec3 p=vec3(sin(a)*r*1.14,h,cos(a)*r);
+  vec4 mv=modelViewMatrix*vec4(p,1.);
+  mv.y+=(uv.y-.5)*(layer<.5?.059:(layer<1.5?.005:.0024));
+  gl_Position=projectionMatrix*mv;
+ }`,
+ fragmentShader:`varying vec2 v;uniform float gain,layer,time;
+ void main(){
+  float x=abs(v.y-.5)*2.;
+  float fade=smoothstep(.0,.04,v.x)*(1.-smoothstep(.05,1.,v.x));
+  float shine=exp(-pow(abs(v.x-.16)*16.,2.));
+  float a=layer<.5?.72*exp(-x*4.):(1.-smoothstep(.05,1.,x))*(1.-layer*.136);
+  gl_FragColor=vec4(mix(vec3(1.,.54,.085),vec3(1.,.985,.76),clamp(shine+.65*step(.5,layer),0.,1.)),min(1.,1.4*gain*fade*a));
+ }`}));
+ streak.frustumCulled=false;streak.renderOrder=3;effects.add(streak)
+}
+// Edible details use curved surfaces, double-sided veins and light in camera space.
+const spark=new te(new _i(.104,.104),new We({transparent:true,depthWrite:false,uniforms:fx,
+ vertexShader:`varying vec2 v;uniform float turn;void main(){
+ v=uv-.5;float a=turn*7.7-.16*5.7;float radius=.30+.048*sin(.704+turn*3.);
+ vec4 p=modelViewMatrix*vec4(sin(a)*radius*1.14,-.0311+.058*sin(a+turn*3.),cos(a)*radius,1.);
+ p.xy+=position.xy;gl_Position=projectionMatrix*p;}`,
+ fragmentShader:`varying vec2 v;uniform float gain;void main(){
+ float f=exp(-length(v)*10.)+.65*exp(-abs(v.y)*105.-abs(v.x)*9.);
+ gl_FragColor=vec4(1.,.88,.5,gain*f);}`}));
+spark.renderOrder=5;spark.frustumCulled=false;effects.add(spark);
+const herbs=[];
+function piece(type,seed){
+ const shape=new _i(1,1,36,22);
+ const pos=shape.attributes.position,uv=shape.attributes.uv;
+ for(let k=0;k<pos.count;k++){
+  const u=uv.getX(k),v=uv.getY(k),a=tau*u,b=Math.PI*v;
+  const cap=Math.min(1,36*u,36*(1-u));
+  const radius=Math.sin(b)*(1+.025*Math.cos(5*a)),edge=Math.sin(Math.PI*u);
+  if(type===0)pos.setXYZ(k,Math.cos(a)*radius,Math.cos(b)*.92-.12*Math.exp(-b*b*6),Math.sin(a)*radius);
+  else if(type===1)pos.setXYZ(k,2*u-1,(v-.5)*Math.pow(Math.max(0,edge),.78)*1.02,.21*Math.sin(u*4+seed)+.26*Math.pow(Math.abs(v-.5)*2,1.3)*edge+.28*(v-.5)*u);
+  else if(type===2)pos.setXYZ(k,Math.sin((u-.5)*2.65)*(.89+.124*cap*Math.cos(tau*v)),.85*Math.cos((u-.5)*2.65)-.54+.12*cap*Math.cos(tau*v),.16*cap*Math.sin(tau*v)+.28*u);
+  else pos.setXYZ(k,(u-.5)*2,.024*Math.sin(6*u)+.138*cap*Math.sign(Math.cos(tau*v))*Math.pow(Math.abs(Math.cos(tau*v)),.4),.145*cap*Math.sign(Math.sin(tau*v))*Math.pow(Math.abs(Math.sin(tau*v)),.4))
+ }
+ shape.computeVertexNormals();
+ const material=new We({side:2,uniforms:{kind:{value:type},seed:{value:seed}},
+ vertexShader:`varying vec2 v;varying vec3 N,P;
+ void main(){v=uv;N=normalMatrix*normal;vec4 m=modelViewMatrix*vec4(position,1.);P=-m.xyz;gl_Position=projectionMatrix*m;}`,
+ fragmentShader:`varying vec2 v;varying vec3 N,P;uniform float kind,seed;
+ float hash(vec2 p){return fract(sin(dot(mod(p,127.),vec2(12.9898,78.233)))*43758.5453);}
+ void main(){
+ vec3 n=normalize(N),eye=normalize(P);
+ if(dot(n,eye)<0.)n=-n;
+ float grain=hash(floor(v*255.));
+ float mottles=.5+.5*sin(v.x*36.+seed+sin(v.y*14.))*sin(v.y*21.);
+ vec3 col=vec3(.57,.009,.002);float gloss=.69;
+ if(kind<.5){
+  col+=vec3(.2,.025,.002)*mottles;
+  if(v.y<.078+.071*cos(v.x*31.416))col=vec3(.08,.205,.007);
+ }else if(kind<1.5){
+  float rib=abs(v.y-.5);
+  float vein=abs(fract(v.x*7.5-rib*2.7+.3*sin(v.x*10.))-.5);
+  col=mix(vec3(.026,.13,.004),vec3(.18,.42,.014),.28+.3*mottles+.36*exp(-rib*140.)+.18*exp(-vein*38.));
+  gloss=.14;
+ }else if(kind<2.5){col=mix(vec3(.6,.006,.002),vec3(1.,.115,.008),v.y);if(v.x<.026||v.x>.974)col=vec3(1.,.31,.04);gloss=.32;}
+ else{col=mix(vec3(.92,.44,.038),vec3(.66,.16,.004),mottles*mottles);gloss=.135;if(grain<.037)col*=.24;}
+ vec3 light=normalize(vec3(-.6,.8,.44));
+ float diff=max(0.,dot(n,light));
+ float spec=pow(max(0.,dot(n,normalize(eye+light))),44.);
+ float rim=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+ vec3 lit=col*(.38+diff*.93)*(.89+.17*grain)+vec3(1.,.87,.56)*(gloss*spec+.25*rim);
+ gl_FragColor=vec4(lit,1.);
+ #include <colorspace_fragment>
+ }`});
+ const obj=new te(shape,material);effects.add(obj);return obj
+}
+const kinds=take===1?[1,0,2,1,3,1,0,1,2,1,0,1]:take===2?[]:[1,0,1,2,1,3,1];
+kinds.forEach((type,k)=>herbs.push(piece(type,k)));
+function choreograph(q,time){
+ const wave=band(q,.025,.19,.28,.42),finish=band(q,.49,.61,.77,.94);
+ fx.turn.value=q*1.88+.03*Math.sin(time*.82);fx.gain.value=(wave+finish)*(take===1?.36:take===2?.66:.97);
+ herbs.forEach((obj,k)=>{
+  const t=clamp((q-(take===1?.058:.475)-.064*(k%4)/3)/(take===1?.36:.39));
+  const a=k*2.39996+t*3.65+.08*Math.sin(time+k);
+  const side=Math.sin(a);
+  const radius=.355-.043*t-.19*ease((t-.52)/.48);
+  const size=([.024,.039,.037,.048][kinds[k]])*(take===1?1.16:.97);
+  const weight=band(t,0,.24,.68,1);
+  obj.visible=weight>.001;
+  if(!obj.visible)return;
+  obj.position.set(side*radius,.159-.201*t+.045*Math.cos(a*1.7+k)+.008*Math.sin(time*1.43+k),Math.cos(a)*radius+.18*t);
+  obj.rotation.set(.55*Math.cos(k+t*4),k+2.55*t,1.6*k+2.1*t);
+  obj.scale.setScalar(size*weight);
+ })
+}
 let qNow=journeyProgress;
+s.setViewOffset(1210,1000,-436,-210,2082,1580);
 function R(){
  selectScene(0);
- const q=qNow,clock=elapsed*.001;
- opening=ease((q-.51)/.425);
- const arc=ease(q/.68);
- f=-.43+tau*arc+1.04*ease((q-.56)/.44);
- if(!e)f+=-.83*(1-ease(elapsed/2400))+.16*Math.sin(clock*.67)+parallax;
- S=.16+.36*Math.sin(arc*Math.PI)+.37*opening;
- const angle=f+offset,high=Math.max(.035,Math.min(.88,S+tilt));
- const distance=1.04+.232*opening+.16*Math.sin(arc*Math.PI)+Math.max(0,high-S)*.38;
- const center=.1*opening;
+ const q=qNow,clock=e?0:elapsed*.001;
+ direct(q);
+ const {focus,cross}=scriptState;
+ const intro=e?0:1-ease(elapsed/1450);
+ 
+ const pan=beat(q,.09,.455),returning=beat(q,.465,.88);
+ opening=take===1?beat(q,.155,.48)*.82+.18*beat(q,.55,.88):beat(q,.56,.875);
+ const angle=(take===2?-.48+.48*pan+.52*returning:take===1?.40-.92*pan+.94*returning:-.39+.79*pan-.78*beat(q,.42,.68)+.91*beat(q,.68,.94))-.29*intro;
+ const high=.178+focus*(take===2?.93:take===1?.122:.56)+opening*(take===1?.45:.38)+intro*.13;
+ const distance=1.044+.222*opening+(take===1?.09:.18)*focus+.055*cross+.095*intro;
+ const center=.102*opening+.035*focus;
  floorShadow.position.z=.2*opening;floorShadow.visible=opening>.001;floorShadow.scale.set(.98,.6+.4*opening,1);
  for(const [node,z] of moving)node.position.z=z+opening*.2;
- steam.visible=opening>.1;steam.position.set(0,.067,.2*opening+.065);steam.rotation.y=angle;
- steam.material.uniforms.intensity.value=opening*.24;
- look(s,angle,high,distance,0,center);
- n.render(i,s);
- t.setAttribute('aria-valuenow',Math.floor((angle*180/Math.PI%360+360)%360));T=false
+ steam.visible=opening>.08;steam.position.set(0,.067,.2*opening+.065);steam.rotation.y=angle;
+ steam.material.uniforms.intensity.value=opening*(.25+.04*Math.sin(clock*1.17));
+ choreograph(q,clock);
+ look(s,angle,high,distance,.009*focus,center);
+ n.render(i,s);T=false
 }
 function frame(q){T=true}
-function resize(){n.setPixelRatio(Math.min(innerWidth<761?2:1.75,Math.max(1.35,devicePixelRatio)));n.setSize(t.clientWidth,t.clientHeight,false);T=true}
+function resize(){n.setPixelRatio(Math.min(innerWidth<761?1.9:1.48,Math.max(1.1,devicePixelRatio)));n.setSize(t.clientWidth,t.clientHeight,false);T=true}
 resize();R();r.classList.add('ready');renderScene=frame;measureJourney();new ResizeObserver(resize).observe(r);
-t.onpointerdown=x=>{t.setPointerCapture(x.pointerId);M=[x.clientX,x.clientY,offset,tilt]};
-t.onpointermove=x=>{if(M){offset=M[2]-(x.clientX-M[0])*5/t.clientWidth;tilt=Math.max(-.14,Math.min(.25,M[3]+(x.clientY-M[1])*.004));T=true}};
-t.onlostpointercapture=()=>{M=null};
-t.onkeydown=x=>{if(['ArrowLeft','ArrowRight'].includes(x.key)){x.preventDefault();offset+=x.key==='ArrowLeft'?.22:-.22;T=true}};
 function animate(time){
  requestAnimationFrame(animate);
  if(document.hidden||time-I<15||$('#model').open)return;
  const dt=Math.min(60,time-I);I=time;
  if(!e&&!M)elapsed+=dt;
  heat.time.value=elapsed*.001;
- const rate=e?1:1-Math.exp(-dt/92);
- qNow+=(journeyProgress-qNow)*rate;
- parallax+=(aim-parallax)*rate;
+ const rate=e?1:1-Math.exp(-dt/115);
+ qNow+=(journeyProgress-qNow)*rate;if(Math.abs(journeyProgress-qNow)<.00015)qNow=journeyProgress;
+ 
  if(r.inView){
-  if(T||lastScene!==0||(!e&&(Math.abs(qNow-journeyProgress)>.00025||time-motion.stamp>=32))){R();motion.stamp=time}
+  if(T||lastScene!==0||(!e&&(Math.abs(qNow-journeyProgress)>.00025||((elapsed<1600||qNow>.025)&&time-motion.stamp>=32)))){R();motion.stamp=time}
  }else if(motion.thermalVisible||motion.lampVisible){
   if(time-motion.stamp<32)return;motion.stamp=time;
   if(motion.thermalVisible)thermalFrame(heat.time.value);
@@ -4579,7 +4699,7 @@ function animate(time){
  }
 }
 requestAnimationFrame(animate)
-})().catch(r=>console.warn("3D",r.message));})();
+})().catch(r=>{stageHost.classList.add("still");console.warn("3D",r.message)});})();
 /**
  * @license
  * Copyright 2010-2025 Three.js Authors
