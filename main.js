@@ -49,6 +49,7 @@ const startTemp=Number(scrub.min),targetTemp=Number(scrub.max);
 const probeSpan=targetTemp-startTemp, heatTime=5.6;
 function update(){
  const value=probe.hold?Number(scrub.value):Math.round(startTemp+probeSpan*clamp(probe.currentTime/heatTime));
+ all('.triplet>div').forEach((el,k)=>{const on=String(k===(value<=42?0:value<100?1:2));if(el.getAttribute("aria-pressed")!==on)el.setAttribute("aria-pressed",on)});
  $('#degrees').textContent=value+' °C';
  if(!probe.hold)scrub.value=value;
  scrub.setAttribute('aria-valuetext',value+' °C');
@@ -109,10 +110,130 @@ function trace(node,fn){
  node.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||id===e.pointerId)fn(fraction(e,node))});
  node.onlostpointercapture=()=>{id=null}
 }
+const journey=$('.journey'),hero=$('.hero'),drawer=$('.drawer');
+const ease=q=>{q=clamp(q);return q*q*(3-2*q)};
+let journeyProgress=0,renderScene=null,manualOpen=false,scrollLength=0,scrollStart=0;
+const harvest=[0,1,2,3,4,5,1,0,3].map((k,j)=>{
+ const leaf=document.createElement('i');
+ leaf.className='fresh';leaf.setAttribute('aria-hidden','true');
+ leaf.style.backgroundPosition=(k%3)*50+'% '+Math.floor(k/3)*100+'%';
+ leaf.style.width=[18,19,21,17,16,24,12,10,12][j]+'%';
+ $('.stage').append(leaf);return leaf
+});
+function setKitchen(p){
+ journeyProgress=p;journey.style.setProperty('--scroll',p);
+ const next=ease((p-.28)/.32),front=1-next;
+ journey.style.setProperty('--front',front);journey.style.setProperty('--next',next);
+ $('.insideStory').setAttribute('aria-hidden',p<.47);
+ $('.name').setAttribute('aria-hidden',p>=.47);
+ const expanded=p>.5;
+ drawer.setAttribute('aria-expanded',expanded);
+ drawer.querySelector('b').textContent=expanded?'Закрыть чашу':'Открыть чашу';
+ harvest.forEach((leaf,j)=>{
+  const t=clamp((p-.026*j-.035)/.73),angle=t*4.8+j*2.39;
+  const depth=Math.sin(angle),size=(.84+.4*depth)*(1-.73*ease((t-.69)/.31));
+  const x=50+(1-ease((t-.48)/.52))*Math.cos(angle)*(54+13*(1-t))-(j%2?7:-7)*t;
+  const y=-18+92*t+(16+17*t)*depth*(1-t);
+  leaf.style.zIndex=depth>0?'2':'-1';
+  leaf.style.opacity=reduced?0:ease(t/.18)*(1-ease((t-.73)/.26));
+  leaf.style.transform='translate(-50%,-50%) translate('+x*100/parseFloat(leaf.style.width)+'%,'+y*82.64/parseFloat(leaf.style.width)+'%) rotate('+(j*57+t*240)+'deg) scale('+size+')'
+ });
+ renderScene?.(p)
+}
+function measureJourney(){
+ journey.classList.toggle('live',!reduced&&!!renderScene&&hero.offsetHeight+$('header').offsetHeight<=innerHeight+5);
+ scrollLength=journey.offsetHeight-hero.offsetHeight;
+ scrollStart=journey.getBoundingClientRect().top+scrollY-$('header').offsetHeight;
+ followPage()
+}
+let queued=false;
+function followPage(){
+ queued=false;
+ const p=scrollLength?clamp((scrollY-scrollStart)/scrollLength):+manualOpen;
+ if(p!==journeyProgress)setKitchen(p);
+ if(reduced)return;
+ const view=innerHeight-$('header').offsetHeight;
+ for(const [sel,control,n] of [['.lights',led,6],['.appgrid',app,3]]){
+  const node=$(sel),box=node.getBoundingClientRect();
+  if(!box.height||box.bottom<0||box.top>innerHeight||(sel==='.appgrid'&&innerWidth<=760))continue;
+  const progress=clamp((innerHeight-.18*view-box.top)/(box.height+.48*view));
+  const k=Math.min(n-1,Math.floor(progress*n));
+  if(control.pageIndex!==k){control.pageIndex=k;control.choose(k)}
+ }
+ showDish();for(const sel of ['.offer img']){
+  const node=$(sel);if(!node)continue;
+  const b=node.getBoundingClientRect(),t=ease((innerHeight-b.top)/(.72*innerHeight));
+  node.style.transform='perspective(1100px) rotateX('+((1-t)*12)+'deg) scale('+(.88+t*.12)+')'
+ }
+}
+drawer.onclick=()=>{
+ const open=journeyProgress<=.5;
+ if(scrollLength)window.scrollTo({top:scrollStart+(open?scrollLength:0),behavior:'smooth'});
+ else{manualOpen=open;setKitchen(+open)}
+};
+window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(followPage)}},{passive:true});
+window.addEventListener('load',measureJourney);
+window.addEventListener('resize',measureJourney);
+if(!reduced){
+ const rise=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
+  if(isIntersecting){target.classList.remove('pending');rise.unobserve(target)}
+ }),{rootMargin:'0px 0px 4% 0px'});
+ all('section:not(#flat):not(#basket) h2,.compare3 article,.triplet>div,.twins>.unit,.specgrid>div,.figures>div,.offer>div').forEach((el,j)=>{
+  if(el.getBoundingClientRect().top<innerHeight)return;
+  el.classList.add('rise','pending');el.style.transitionDelay=(el.matches('h2')?0:[...el.parentElement.children].indexOf(el)*65)+'ms';rise.observe(el)
+ });
+}
+// One reversible changeover between the two layouts of the same seven-litre bowl.
+const well=$('#basket'),wide=$('#flat'),holder=document.createElement('div');
+holder.className='vessel';
+holder.innerHTML='<div class="tasting"><div class="choose"><button aria-pressed="true">С перегородкой</button><button aria-pressed="false">Без перегородки</button></div><div class="pair"></div></div>';
+well.before(holder);holder.querySelector('.pair').append(well,wide);
+const tasting=$('.tasting'),tabs=all('.choose button');
+let manualDish=0;
+function dishGeometry(){
+ const pin=Math.max($('header').offsetHeight,(innerHeight-tasting.offsetHeight+$('header').offsetHeight)/2);
+ return [holder.getBoundingClientRect().top-pin,holder.offsetHeight-tasting.offsetHeight]
+}
+function sizeDish(){
+ const pin=Math.max($('header').offsetHeight,(innerHeight-tasting.offsetHeight+$('header').offsetHeight)/2);
+ holder.classList.toggle('runway',!reduced&&pin+tasting.offsetHeight<=innerHeight+2);
+ holder.style.setProperty('--pin',pin+'px');
+ showDish()
+}
+function showDish(){
+ const [y,travel]=dishGeometry(),q=travel?ease(((-y/travel)-.23)/.54):manualDish;
+ if(holder.last===q)return;holder.last=q;
+ holder.style.setProperty('--pan',1-Math.abs(2*q-1));
+ tabs.forEach((b,k)=>{b.setAttribute('aria-pressed',Math.round(q)===k);[well,wide][k].setAttribute('aria-hidden',Math.round(q)!==k)})
+}
+function chooseDish(k){
+ const [y,travel]=dishGeometry();
+ if(travel)window.scrollTo({top:scrollY+y+k*travel,behavior:'smooth'});
+ else{manualDish=k;showDish()}
+}
+tabs.forEach((b,k)=>b.onclick=()=>chooseDish(k));
+new ResizeObserver(sizeDish).observe(tasting);
+window.addEventListener('resize',sizeDish);sizeDish();
+const cuts=all('.triplet>div');
+cuts.forEach((step,k)=>{
+ step.setAttribute('role','button');step.tabIndex=0;
+ step.onclick=()=>{scrub.value=[35,67,100][k];scrub.oninput();clearTimeout(resume);resume=setTimeout(()=>{probe.hold=false;play(probe)},2300)};
+ step.onkeydown=ev=>{if(['Enter',' '].includes(ev.key)){ev.preventDefault();step.click()}}
+});
+// Keep the same interaction while the GLB loads and on devices without WebGL.
+const standby=$('.backup'),stageHost=$('.stage');
+stageHost.classList.add('standby');
+renderScene=p=>{
+ const src=p<.5?'black.webp':'blackopen-strip.svg';
+ if(standby.getAttribute('src')!==src)standby.src=src
+};
+requestAnimationFrame(measureJourney);
+
 const signals=[['Паровое запекание','Синий свет — аэрогриль готовит с паром.'],['Приготовление','Тёплый белый свет горит, пока блюдо готовится.'],['Пауза','Янтарный свет загорается при паузе или когда выдвинута чаша.'],['Готово','Пропустили звуковой сигнал? Зелёная полоса подскажет, что пора подавать блюдо.'],['Ожидание','Розовая подсветка показывает, что прибор ждёт запуска.'],['Ошибка','Красный сигнал просит проверить сообщение на панели.']];
 const lamps=all('.product img');let current=-1,finish;
 function light(i){
  if(current===i)return;
+ $('#light').style.setProperty('--beam',all('.key button')[i].style.getPropertyValue('--dot'));
  clearTimeout(finish);const old=current;current=i;
  lamps.forEach((v,j)=>{v.className=j===old?'on':''});
  const img=lamps[i];void img.offsetWidth;
@@ -4199,7 +4320,50 @@ t.style.height="120%";
 t.style.bottom="auto";
 t.style.maskImage="linear-gradient(black 88%,transparent 100%)";
 s.setViewOffset(1210,1000,0,0,1210,1200);
-let f=.29,S=.189,M=null,v=performance.now()+900,I=0,T=!0;function R(){let x=1.052+Math.max(0,S-.21)*.56;s.position.set(x*Math.sin(f)*Math.cos(S),x*Math.sin(S),x*Math.cos(f)*Math.cos(S)),s.lookAt(0,0,0),n.render(i,s),t.setAttribute("aria-valuenow",Math.floor((f*180/Math.PI%360+360)%360)),T=!1}let F=()=>{n.setPixelRatio(Math.min(2,Math.max(1.6,devicePixelRatio))),n.setSize(t.clientWidth,t.clientHeight,!1),T=!0};F(),R(),r.classList.add("ready"),new ResizeObserver(F).observe(r),t.onpointerdown=x=>{t.setPointerCapture(x.pointerId),M=[x.clientX,x.clientY,f,S]},t.onpointermove=x=>{M&&(f=M[2]-(x.clientX-M[0])*5/t.clientWidth,S=Math.max(.035,Math.min(.5,M[3]+(x.clientY-M[1])*.004)),T=!0)},t.onlostpointercapture=()=>{M=null,v=performance.now()+2400},t.onkeydown=x=>{["ArrowLeft","ArrowRight"].includes(x.key)&&(x.preventDefault(),f+=x.key==="ArrowLeft"?.22:-.22,v=performance.now()+3e3,T=!0)};function b(x){r.inView&&!document.hidden&&x-I>=30&&(!M&&!e&&x>v&&(f-=Math.min(60,x-I)*(15e-5+26e-5*(1-Math.cos(f))),T=!0),T&&R(),I=x),requestAnimationFrame(b)}requestAnimationFrame(b)})().catch(r=>console.warn("3D",r.message));})();
+// The drawer travels along the appliance's own rails. Keep its lighting and contents attached.
+const moving=[0,1,2,3,4,5,6,7,15,17,26,34,35,36,37,38].map(k=>l.children[k]).map(node=>[node,node.position.z]);
+let f=-.31,S=.18,M=null,I=0,T=true,offset=0,tilt=0,opening=0,elapsed=0;
+const floorShadow=p.clone();
+floorShadow.material=p.material.clone();
+floorShadow.material.fragmentShader=`varying vec2 p;void main(){
+ float radius=length(vec2(p.x/.222,p.y/.18));
+ float shade=.56*exp(-pow(radius,5.))+.16*exp(-radius*radius);
+ gl_FragColor=vec4(.092,.048,.024,shade);
+}`;
+floorShadow.position.y=-.1492;i.add(floorShadow);
+for(const part of [6,10,11])l.children[part].traverse(mesh=>{if(mesh.isMesh){mesh.material=mesh.material.clone();mesh.material.color.setScalar(.016);mesh.material.envMapIntensity=.085;mesh.material.metalness=.38}});
+function R(){
+ const angle=f+offset,high=Math.max(.035,Math.min(.7,S+tilt));
+ const distance=1.043+.25*opening+Math.max(0,high-S)*.38;
+ const center=.091*opening;
+ s.position.set(distance*Math.sin(angle)*Math.cos(high),distance*Math.sin(high),center+distance*Math.cos(angle)*Math.cos(high));
+ s.lookAt(0,0,center);
+ n.render(i,s);
+ t.setAttribute('aria-valuenow',Math.floor((angle*180/Math.PI%360+360)%360));T=false
+}
+function frame(q){
+ opening=ease((q-.26)/.67);
+ floorShadow.position.z=.19*opening;floorShadow.visible=opening>.001;floorShadow.scale.set(.98,.6+.4*opening,1);floorShadow.position.y=-.1492;
+ for(const [node,z] of moving)node.position.z=z+opening*.19;
+ f=-.34+ease(q)*.91+(e?0:(-.45*(1-ease(elapsed/1850))+.105*Math.sin(elapsed*.00053))*(1-q));
+ S=.185+.25*opening;
+ T=true
+}
+function resize(){n.setPixelRatio(Math.min(innerWidth<761?2:1.65,Math.max(1.25,devicePixelRatio)));n.setSize(t.clientWidth,t.clientHeight,false);T=true}
+resize();frame(journeyProgress);R();r.classList.add('ready');renderScene=frame;measureJourney();new ResizeObserver(resize).observe(r);
+t.onpointerdown=x=>{t.setPointerCapture(x.pointerId);M=[x.clientX,x.clientY,offset,tilt]};
+t.onpointermove=x=>{if(M){offset=M[2]-(x.clientX-M[0])*5/t.clientWidth;tilt=Math.max(-.14,Math.min(.25,M[3]+(x.clientY-M[1])*.004));T=true}};
+t.onlostpointercapture=()=>{M=null};
+t.onkeydown=x=>{if(['ArrowLeft','ArrowRight'].includes(x.key)){x.preventDefault();offset+=x.key==='ArrowLeft'?.22:-.22;T=true}};
+function animate(time){
+ if(r.inView&&!document.hidden&&time-I>=30){
+  if(!M&&!e&&journeyProgress<1){elapsed+=Math.min(55,time-I);frame(journeyProgress)}
+  if(T)R();I=time
+ }
+ requestAnimationFrame(animate)
+}
+requestAnimationFrame(animate)
+})().catch(r=>console.warn("3D",r.message));})();
 /**
  * @license
  * Copyright 2010-2025 Three.js Authors

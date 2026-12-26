@@ -136,3 +136,125 @@ html:has(#detail[open]){overflow:hidden}
 @media(max-width:360px){.compare3 article{grid-template-columns:40% 1fr;gap:8px}.compare3 h3{font-size:12px}.compare3 p{font-size:12px}}
 
 #sensor .readout strong{white-space:nowrap}
+
+/* NEGRONI: interactive kitchen */
+.journey{position:relative;margin:0 auto var(--gap);--scroll:0}
+.journey.live:after{content:"";display:block;height:105svh}
+.journey .hero{position:sticky;top:var(--header-height);margin:0;min-height:min(760px,calc(100svh - var(--header-height) - 14px));background:#fffaf1;grid-template-columns:45% 55%;padding:clamp(28px,4vw,60px);grid-template-rows:1fr 1fr}
+.kitchen,.hero:before{position:absolute;inset:0;pointer-events:none}
+.kitchen{background:url(kitchen.webp) center center/cover;z-index:-3;transform:scale(calc(1 + .11 * var(--scroll)));transform-origin:74% 48%}
+.hero:before{content:"";z-index:-2;background:linear-gradient(90deg,#fffcf6fa 0%,#fffcf6e8 27%,#fffaf19c 42%,transparent 60%)}
+.hero .name,.insideStory{align-self:end;grid-area:1/1;z-index:2;pointer-events:none}
+.hero .name{opacity:var(--front,1);translate:0 calc((var(--front,1) - 1)*55px)}
+.insideStory{opacity:var(--next,0);translate:0 calc((1 - var(--next,0))*54px)}
+.insideStory h2,.name h1{font-size:clamp(30px,4.95vw,74px);margin:18px 0 22px;letter-spacing:-.05em}
+.insideStory h2{font-size:clamp(28px,4.3vw,60px);line-height:1.12}
+.insideStory p,.journey .name p{font-size:clamp(14px,1.28vw,18px);max-width:435px;line-height:1.5;text-wrap:pretty}
+.hero .actions{z-index:4}
+.hero .secondary{background:#ffffffcf;backdrop-filter:blur(14px)}
+.hero .stage{align-self:center;z-index:1;max-width:min(100%,78svh);justify-self:center}
+.stage:after{display:none}
+.drawer{display:none;align-items:center;gap:8px;position:absolute;bottom:-8%;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:5;padding:9px 16px 9px 10px;border-radius:30px;background:#fffcf3de;backdrop-filter:blur(15px);box-shadow:0 3px 22px #40200622;font:500 13px Montserrat}
+.drawer b{font-weight:500}
+.ready .drawer{display:flex}
+.drawer span{display:grid;place-items:center;background:var(--ink);color:white;width:24px;height:24px;border-radius:50%;font:19px/1 Arial;transition:transform .32s}
+.drawer[aria-expanded=true] span{transform:rotate(45deg)}
+.drawer:hover span{background:var(--red)}
+.timeline{position:absolute;bottom:0;left:0;width:100%;height:3px;background:var(--red);transform-origin:left;transform:scaleX(var(--scroll))}
+.fresh{position:absolute;pointer-events:none;will-change:transform;aspect-ratio:1;background:url(harvest.webp) 0 0/300% 200%;top:0;left:0;opacity:0}
+#light{background:radial-gradient(ellipse at 22% 55%,color-mix(in srgb,var(--beam,#fff) 19%,white),white 65%)}
+.product img{mix-blend-mode:multiply}
+@media(min-width:761px){
+.journey .hero{grid-template-rows:1fr auto auto 1fr}
+.hero .name,.hero .insideStory{grid-row:2}
+.journey .hero .actions{grid-row:3}
+.hero .stage{grid-row:1/5}
+.journey .hero .actions>*{padding-inline:clamp(12px,1.4vw,26px);font-size:clamp(12px,1.12vw,16px)}
+}
+@media(max-width:760px){
+.journey .hero{min-height:0;padding:24px 18px 18px;display:grid;grid-template-columns:100%;grid-template-rows:auto auto auto}
+.hero .stage{grid-area:2/1;width:min(100%,45svh,400px);margin:8px auto 42px!important}
+.journey .hero .actions{grid-area:3/1;display:flex;flex-flow:row wrap;gap:6px}
+.journey .hero .actions>*{flex:1;font-size:clamp(10px,2.85vw,13px);padding:0 6px}
+.journey .hero .name,.insideStory{grid-area:1/1;align-self:center}
+.journey .hero h1,.insideStory h2{font-size:clamp(28px,8.6vw,42px);margin:10px 0}
+.insideStory h2 br{display:none}
+.insideStory h2 br:after{content:' '}
+.journey .hero p{font-size:clamp(12px,3.35vw,15px);line-height:1.4}
+.kitchen{inset:22% 0 0;background-position:75% center}
+.hero:before{background:linear-gradient(#fffaf3 27%,#fffaf3ec 34%,transparent 58%,transparent 84%,#fffaf3 100%)}
+.drawer{bottom:-11%;font-size:11px;padding:5px 12px 5px 6px}
+}
+@media(prefers-reduced-motion:no-preference){
+.rise{transition:opacity .55s,translate .8s cubic-bezier(.16,1,.3,1)}
+.rise.pending{opacity:0;translate:0 48px}
+.real img{transform:translateY(12%);transition:opacity .32s,transform .52s}
+.real img.on{transform:none}
+.compare3 article{transition:transform .45s}
+.compare3 article:hover{transform:translateY(-5px)}
+}
+.journey .hero .name,.journey .hero .insideStory{opacity:1;translate:none}
+.hero .name{clip-path:inset(0 0 calc(100% * (1 - var(--front,1))) 0)}
+.hero .insideStory{clip-path:inset(calc(100% * (1 - var(--next,0))) 0 0 0)}
+.journey .hero .name,.hero .insideStory{align-self:center}
+.hero .stage{transform:translateY(calc(2% + 4% * var(--scroll)))}
+.hero .stage .drawer{bottom:-5%}
+.product{mix-blend-mode:multiply}
+.product img{mix-blend-mode:normal}
+.triplet>div{cursor:pointer;transition:color .25s}
+.triplet>div[aria-pressed=true] h3,.triplet>div:hover h3{color:var(--red)}
+.triplet>div[aria-pressed=true] small{border-bottom:2px solid var(--red)}
+@media(max-width:760px){
+.journey.live .hero{min-height:calc(100svh - var(--header-height) - 12px);align-content:space-evenly}
+.hero .stage .drawer{bottom:-10%}
+.journey .hero .stage{transform:none}
+.journey .hero .name,.journey .hero .insideStory{align-self:center}
+.kitchen{inset:23% 0 0;background-position:75% 65%}
+}
+.vessel{position:relative;margin-bottom:var(--gap)}
+.vessel.runway:after{content:'';display:block;height:74svh}
+.tasting{position:sticky;top:var(--pin,var(--header-height));background:white;border-radius:24px;padding:var(--pad);overflow:hidden}
+.tasting section{border-radius:0;padding:0;margin:0;background:transparent;grid-area:1/1}
+.tasting .pair{display:grid;align-items:center}
+.tasting .pair .grid{padding:0;gap:4%;grid-template-columns:52% 44%}
+.tasting #flat img{grid-area:1/1;aspect-ratio:16/10;object-fit:cover}
+.tasting #flat .grid>div{grid-area:1/2}
+.tasting #basket .meal+div{padding:0}
+.tasting #basket{clip-path:inset(0 calc(100% * var(--reveal,0)) 0 0)}
+.tasting #flat{clip-path:inset(0 0 0 calc(100% * (1 - var(--reveal,0))))}
+.tasting .choose{display:flex;width:fit-content;margin:0 auto 20px;border-radius:50px;background:#f6f5f3;padding:4px}
+.choose button{padding:12px 20px;border-radius:40px;font-size:14px;transition:background .3s,color .3s}
+.choose button[aria-pressed=true]{color:white;background:#1a1a18}
+@media(max-width:760px){
+ .tasting{border-radius:18px}
+ .tasting .pair{align-items:start}
+ .tasting .pair .grid{grid-template-columns:100%;gap:16px}
+ .tasting #flat .grid>div,.tasting #basket .grid>div:last-child{grid-area:2/1}
+ .tasting #basket .meal{grid-area:1/1;aspect-ratio:16/10;display:grid;place-items:center}
+ .choose button{font-size:12px;padding:10px 12px}
+ .tasting .choose{margin-bottom:12px}
+ .tasting .grid p{font-size:13px}
+}
+@media(max-width:760px){
+.journey .hero .kitchen{inset:10% 0 12%;background-position:78% center;transform-origin:70% 65%;mask-image:linear-gradient(black 88%,transparent)}
+.journey .hero:before{background:linear-gradient(#fffaf3 30%,#fffaf3ed 35%,transparent 53%,transparent 77%,#fffaf3 90%)}
+}
+/* Each caption remains legible even when the visitor stops mid-gesture. */
+.hero .name,.hero .insideStory,.tasting #basket,.tasting #flat{clip-path:none}
+.hero .name[aria-hidden=true],.hero .insideStory[aria-hidden=true],.tasting section[aria-hidden=true]{visibility:hidden;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes chapter{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
+ @keyframes plate{from{clip-path:inset(0 100% 0 0 round 18px)}to{clip-path:inset(0 0 0 0 round 18px)}}
+ .hero [aria-hidden=false]:is(.name,.insideStory),.tasting section[aria-hidden=false] .grid>div:not(.meal){animation:chapter .46s cubic-bezier(.16,1,.3,1)}
+ .tasting section[aria-hidden=false] :is(.meal,.grid>img){animation:plate .5s cubic-bezier(.16,1,.3,1)}
+ .tasting section .grid>img,.tasting .meal{transform:scale(calc(1 - .04 * var(--pan,0)))}
+}
+.hero .stage:not(.ready){isolation:auto;mix-blend-mode:multiply}
+.hero .stage:not(.ready) canvas{visibility:hidden}
+.hero .stage:not(.ready) .backup{mask-image:radial-gradient(ellipse,#000 63%,transparent 76%)}
+@media(min-width:761px) and (max-height:680px){
+.journey .hero{padding-block:20px}
+.hero .stage{max-width:70svh}
+}
+.standby:not(.ready) .drawer{display:flex}
+.standby:not(.ready) canvas{pointer-events:none}
