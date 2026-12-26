@@ -82,3 +82,55 @@ h1 span{display:block;font-size:.48em;letter-spacing:-.02em;margin-bottom:.3em}
  .unit .angles button:first-child{left:-8px}.unit .angles button:last-child{right:-8px}
  .unit h3{font-size:18px}.unit .red{width:fit-content;padding:0 24px;font-size:14px;height:44px}
 }
+
+.compare3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;position:relative;margin:28px 0 16px}
+.compare3 video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.compare3 article{background:white;border-radius:20px;min-width:0}
+.compare3 article>div{padding:20px 22px 24px}
+.compare3 button{position:relative;width:100%;display:block;overflow:hidden;border-radius:20px;cursor:zoom-in}
+.compare3 canvas,#detail canvas{display:block;width:100%;height:auto;background:url(trio.webp) center top/100% 300% no-repeat;transition:transform .45s}
+.compare3 button span{position:absolute;bottom:10px;right:10px;display:grid;place-items:center;background:#17141188;color:white;width:32px;height:32px;border-radius:50%;font:21px Arial}
+.compare3 small{font-weight:600;color:var(--red);font-size:14px}
+.compare3 h3{margin:6px 0 10px;font-size:clamp(16px,1.42vw,21px)}
+.compare3 p{font-size:clamp(14px,1.11vw,16px)}
+.compareActions,.switches{display:flex;justify-content:center;gap:8px}
+#freeze,.switches button{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;padding:12px 20px;background:white;border-radius:14px}
+#freeze svg{color:var(--red)}
+#detail{padding:18px;width:min(94%,940px)}
+#detail>div:first-child{display:flex;justify-content:space-between;align-items:center;padding:0 0 12px 6px}
+#detail>div:first-child button{font:28px Arial;width:40px;height:40px;flex:none;border-radius:50%;background:var(--bg)}
+#detail canvas,#flat img{border-radius:16px}
+.switches{margin-top:14px}
+.switches button{background:var(--bg)}
+.switches button[aria-pressed=true]{color:white;background:var(--red)}
+html:has(#detail[open]){overflow:hidden}
+#flat .grid{gap:5%}
+#flat img{max-height:440px;object-fit:cover}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.compare3 button:hover canvas{transform:scale(1.09)}#freeze:hover{background:#ffe5e6}}
+@media(max-width:900px){
+.compare3{gap:10px}
+.compare3 article>div{padding:14px}
+#flat .grid{gap:20px}
+}
+@media(max-width:760px){
+#modes{padding-inline:var(--pad)}
+#modes h2,#modes .tag{margin-inline:0}
+.compare3{grid-template-columns:1fr;margin:18px 0 12px}
+.compare3 article{display:grid;grid-template-columns:43% 1fr;align-items:center;border-radius:14px;padding:9px;gap:12px}
+.compare3 article>div{padding:3px 0}
+.compare3 button{border-radius:10px}
+.compare3 canvas{aspect-ratio:1.13;object-fit:cover;background-size:auto 300%}
+.compare3 button span{bottom:5px;right:5px;width:24px;height:24px;font-size:17px}
+.compare3 small{font-size:12px}
+.compare3 h3{font-size:clamp(13px,3.8vw,16px);margin:3px 0 5px}
+.compare3 p{font-size:13px;line-height:1.35}
+#detail{padding:10px}
+#detail h3{font-size:15px}
+.switches button{font-size:12px;padding:9px 7px;min-height:44px}
+.switches{gap:5px}
+#flat .grid{grid-template-columns:1fr}
+#sensor .readout small{white-space:normal}
+}
+.compare3 article:last-child{background:#ffebeb}
+@media(max-width:760px){.compare3 article{min-height:145px}.compare3 canvas{aspect-ratio:1.2}.compare3 h3{margin-top:2px}.compare3 p{line-height:1.32}}
+@media(max-width:360px){.compare3 article{grid-template-columns:40% 1fr;gap:8px}.compare3 h3{font-size:12px}.compare3 p{font-size:12px}}

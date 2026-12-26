@@ -16,32 +16,13 @@ $('#fallback').onclick=()=>{$('#model').close();$('#design').scrollIntoView()};
 $('#model').onclick=e=>{if(e.target===$('#model')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close()}};
 const videos=all('video');
 const active=v=>v.inView&&!v.hold&&!document.hidden;
-// When native inline playback is unavailable, animate the same source frames.
+// If autoplay is blocked, advance the muted videos via seeks.
 function useFrames(v){
- if(v.frames||!active(v))return;
- const imgs=[...v.parentElement.querySelector('template').content.querySelectorAll('img')];
- const sheet=i=>{const img=imgs[i];if(!img.buffer){img.buffer=new Image();img.buffer.src=img.getAttribute('src')}return img.buffer};
- const isProbe=v===probe, count=isProbe?98:71;
- const c=document.createElement('canvas');c.width=640;c.height=isProbe?360:720;
- const g=c.getContext('2d');
- if(isProbe){c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';v.after(c)}
- let idx=Math.floor(v.currentTime*15)%count,last=0;
- const paint=()=>{
-  const page=Math.floor(idx/15),im=sheet(page);
-  if(!im.naturalWidth)return false;
-  sheet((page+1)%imgs.length);
-  g.drawImage(im,idx%5*640,Math.floor(idx%15/5)*c.height,640,c.height,0,0,640,c.height);
-  v.frames.time=idx/15;v.frames.ready=true;
-  if(isProbe)update();else paintPair();
-  return true;
- };
- v.frames={time:v.currentTime,canvas:c,seek(t){idx=Math.round(t*15)%count;const im=sheet(Math.floor(idx/15));if(!paint())im.onload=paint}};
- v.pause();
- function loop(now){
-  if(active(v)&&now-last>=1000/15&&paint()){last=now-(now-last)%(1000/15);idx=(idx+1)%count}
-  requestAnimationFrame(loop)
- }
- requestAnimationFrame(loop)
+ if(v.fallback||!active(v))return;
+ v.fallback=setInterval(()=>{
+  if(!v.paused){clearInterval(v.fallback);v.fallback=null;return}
+  if(active(v)&&!v.seeking&&v.readyState>=1&&v.duration)v.currentTime=(v.currentTime+.1)%v.duration
+ },100)
 }
 function play(v){
  clearTimeout(v.check);
@@ -65,8 +46,8 @@ videos.forEach(v=>{
 });
 const probe=$('.cutaway video'),scrub=$('#scrub');
 function update(){
- const x=probe.hold?((scrub.value-32)/33):clamp((probe.frames?.time??probe.currentTime)/5.6);
- const value=Math.round(32+33*x);
+ const x=probe.hold?((scrub.value-30)/35):clamp((probe.frames?.time??probe.currentTime)/5.6);
+ const value=Math.round(30+35*x);
  $('#degrees').textContent=value+' °C';
  if(!probe.hold)scrub.value=value;
  scrub.setAttribute('aria-valuetext',value+' °C');
@@ -75,56 +56,53 @@ function update(){
 scrub.step='1';
 probe.ontimeupdate=probe.onseeked=update;
 probe.onplaying=()=>{function tick(){update();if(!probe.paused)requestAnimationFrame(tick)}tick()};
-scrub.oninput=()=>{probe.hold=true;probe.pause();const time=5.6*((scrub.value-32)/33);if(probe.frames)probe.frames.seek(time);else if(probe.readyState)probe.currentTime=time;update()};
+scrub.oninput=()=>{probe.hold=true;probe.pause();const time=5.6*((scrub.value-30)/35);if(probe.frames)probe.frames.seek(time);else if(probe.readyState)probe.currentTime=time;update()};
 let resume;
 scrub.onchange=()=>{clearTimeout(resume);resume=setTimeout(()=>{probe.hold=false;play(probe)},650)};
 scrub.onpointerdown=()=>clearTimeout(resume);
 scrub.onpointerup=scrub.onpointercancel=scrub.onchange;
 update();
-const slider=$('#compare'),wipe=$('.wipe');
-// The top and bottom halves of every decoded frame share one presentation time.
-const pair=$('.wipe video'),still=$('.pairPoster'),screenPair=$('.wipe canvas');
-const ctx=screenPair.getContext('2d',{alpha:false});
-let reveal=.5;
-function paintPair(){
- const source=pair.frames?.ready?pair.frames.canvas:pair.readyState>=2?pair:still;
- if(source===still&&!still.naturalWidth)return;
- const x=Math.round(1280*reveal);
- function draw(src){
-  if(x)ctx.drawImage(src,0,720,x,720,0,0,x,720);
-  if(x<1280)ctx.drawImage(src,x,0,1280-x,720,x,0,1280-x,720);
- }
- if(source===pair.frames?.canvas){ctx.save();ctx.scale(2,2);const cut=Math.round(x/2);if(cut)ctx.drawImage(source,0,360,cut,360,0,0,cut,360);if(cut<640)ctx.drawImage(source,cut,0,640-cut,360,cut,0,640-cut,360);ctx.restore()}else draw(source);
- // Fade the last few frames back to the uncut breast on both sides together.
- if(source===pair&&still.naturalWidth&&pair.duration-pair.currentTime<.24){
-   ctx.globalAlpha=clamp(1-(pair.duration-pair.currentTime)/.24);draw(still);ctx.globalAlpha=1;
- }
- screenPair.style.visibility='visible';
+const film=$('.compare3 video'),tiles=all('.compare3 article'),detail=$('#detail'),freeze=$('#freeze');
+let selection=0;
+function drawCrop(canvas,i){
+ if(film.readyState<2)return;
+ const h=film.videoHeight/3;
+ canvas.getContext('2d').drawImage(film,0,h*i,film.videoWidth,h,0,0,canvas.width,canvas.height);
 }
-still.onload=paintPair;
-pair.addEventListener('loadeddata',paintPair);
-pair.addEventListener('seeked',paintPair);
-pair.addEventListener('pause',paintPair);
-if(pair.requestVideoFrameCallback){
- const step=()=>{paintPair();pair.requestVideoFrameCallback(step)};
- pair.requestVideoFrameCallback(step);
+function drawTrio(){
+ if(detail.open)drawCrop(detail.querySelector('canvas'),selection);
+ else tiles.forEach((el,i)=>drawCrop(el.querySelector('canvas'),i));
+}
+['loadeddata','seeked','pause'].forEach(event=>film.addEventListener(event,drawTrio));
+if(film.requestVideoFrameCallback){
+ const tick=()=>{drawTrio();film.requestVideoFrameCallback(tick)};
+ film.requestVideoFrameCallback(tick);
 }else{
- let frame;
- const tick=()=>{paintPair();if(!pair.paused)frame=requestAnimationFrame(tick)};
- pair.addEventListener('playing',()=>{cancelAnimationFrame(frame);tick()});
+ let id;
+ const tick=()=>{drawTrio();if(!film.paused)id=requestAnimationFrame(tick)};
+ film.addEventListener('playing',()=>{cancelAnimationFrame(id);tick()});
 }
-function compare(n){
- reveal=clamp(n);slider.value=100*reveal;
- wipe.style.setProperty('--cut',slider.value+'%');
- slider.setAttribute('aria-valuetext','С паром '+Math.round(100*reveal)+'%, без пара '+Math.round(100*(1-reveal))+'%');
- wipe.classList.toggle('leftEdge',reveal<.24);
- wipe.classList.toggle('rightEdge',reveal>.76);
- paintPair();
+function focusMode(i){
+ selection=i;
+ $('#detailTitle').textContent=tiles[i].querySelector('h3').textContent+' · '+tiles[i].querySelector('small').textContent;
+ all('.switches button').forEach((el,n)=>el.setAttribute('aria-pressed',String(n===i)));
+ detail.querySelector('canvas').style.backgroundPosition='center '+i*50+'%';
+ drawTrio()
 }
-compare(.5);
-slider.oninput=()=>compare(slider.value/100);
-slider.onkeydown=e=>{
- if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();compare(reveal+(e.key==='ArrowRight'?.04:-.04))}
+tiles.forEach((el,i)=>{
+ const b=document.createElement('button');b.textContent=el.querySelector('h3').textContent;
+ b.onclick=()=>focusMode(i);$('.switches').append(b);
+ el.querySelector('button').onclick=()=>{detail.showModal();focusMode(i)}
+});
+detail.querySelector('button').onclick=()=>detail.close();
+detail.onclose=drawTrio;
+detail.onclick=e=>{if(e.target===detail)detail.close()};
+detail.onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key))focusMode((selection+(e.key==='ArrowRight'?1:2))%3)};
+freeze.onclick=()=>{
+ film.hold=!film.hold;
+ if(film.hold)film.pause();else play(film);
+ freeze.querySelector('span').textContent=film.hold?'Продолжить сравнение':'Сравнить на паузе';
+ freeze.querySelector('path').setAttribute('d',film.hold?'M4 2L14 8 4 14Z':'M3 2h3v12H3zm7 0h3v12h-3z');
 };
 function fraction(e,node){const r=node.getBoundingClientRect();return clamp((e.clientX-r.left)/r.width)}
 function trace(node,fn){
@@ -133,9 +111,6 @@ function trace(node,fn){
  node.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||id===e.pointerId)fn(fraction(e,node))});
  node.onlostpointercapture=()=>{id=null}
 }
-trace(slider,compare);
-slider.addEventListener('pointerdown',()=>{pair.hold=true;pair.pause()});
-slider.addEventListener('lostpointercapture',()=>{pair.hold=false;play(pair)});
 const signals=[['Паровое запекание','Синий свет — аэрогриль готовит с паром.'],['Приготовление','Тёплый белый свет горит, пока блюдо готовится.'],['Пауза','Янтарный свет загорается при паузе или когда выдвинута чаша.'],['Готово','Пропустили звуковой сигнал? Зелёная полоса подскажет, что пора подавать блюдо.'],['Ожидание','Розовая подсветка показывает, что прибор ждёт запуска.'],['Ошибка','Красный сигнал просит проверить сообщение на панели.']];
 const lamps=all('.product img');let current=-1,finish;
 function light(i){
@@ -193,7 +168,7 @@ window.addEventListener('pageshow',syncVideos);syncVideos();
  section.className='appCarousel';
  section.innerHTML='<div class="appTrack" tabindex="0" role="region" aria-label="Этапы приготовления"></div><button type="button" class="backStep" aria-label="Предыдущий этап">‹</button><button type="button" class="nextStep" aria-label="Следующий этап">›</button><div class="appDots"></div>';
  const track=section.querySelector('.appTrack'),dots=section.querySelector('.appDots');
- const brief=['В DEMIAND Cook AI для 1 кг куриных бёдер уже подобраны три этапа на 43 минуты.','Температура меняется автоматически. В приложении можно включить подсветку или поставить готовку на паузу.','Галочки отмечают пройденные этапы. Таймер показывает, сколько осталось до подачи.'];
+ const brief=steps.map(step=>step.querySelector('p').textContent);
  let pos=0;
  function move(i){
   const n=(i+steps.length)%steps.length;
