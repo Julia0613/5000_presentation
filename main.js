@@ -45,24 +45,28 @@ videos.forEach(v=>{
  v.addEventListener('error',()=>useFrames(v));
 });
 const probe=$('.cutaway video'),scrub=$('#scrub');
+const startTemp=Number(scrub.min),targetTemp=Number(scrub.max);
+const probeSpan=targetTemp-startTemp, heatTime=5.6;
 function update(){
- const x=probe.hold?((scrub.value-30)/35):clamp((probe.frames?.time??probe.currentTime)/5.6);
- const value=Math.round(30+35*x);
+ const value=probe.hold?Number(scrub.value):Math.round(startTemp+probeSpan*clamp(probe.currentTime/heatTime));
  $('#degrees').textContent=value+' °C';
  if(!probe.hold)scrub.value=value;
  scrub.setAttribute('aria-valuetext',value+' °C');
- $('#progress').textContent=value===65?'Цель достигнута. Нагрев отключён':value<43?'Щуп измеряет температуру внутри стейка':'До цели осталось '+(65-value)+' °C';
+ $('#progress').textContent=value>=targetTemp?'Цель достигнута. Нагрев отключён':
+  value<=42?'Щуп измеряет температуру внутри стейка':
+  value<75?'Щуп передаёт показания на дисплей':
+  'До цели осталось '+(targetTemp-value)+' °C';
 }
 scrub.step='1';
 probe.ontimeupdate=probe.onseeked=update;
 probe.onplaying=()=>{function tick(){update();if(!probe.paused)requestAnimationFrame(tick)}tick()};
-scrub.oninput=()=>{probe.hold=true;probe.pause();const time=5.6*((scrub.value-30)/35);if(probe.frames)probe.frames.seek(time);else if(probe.readyState)probe.currentTime=time;update()};
+scrub.oninput=()=>{probe.hold=true;probe.pause();const time=heatTime*((scrub.value-startTemp)/probeSpan);if(probe.frames)probe.frames.seek(time);else if(probe.readyState)probe.currentTime=time;update()};
 let resume;
 scrub.onchange=()=>{clearTimeout(resume);resume=setTimeout(()=>{probe.hold=false;play(probe)},650)};
 scrub.onpointerdown=()=>clearTimeout(resume);
 scrub.onpointerup=scrub.onpointercancel=scrub.onchange;
 update();
-const film=$('.compare3 video'),tiles=all('.compare3 article'),detail=$('#detail'),freeze=$('#freeze');
+const film=$('.compare3 video'),tiles=all('.compare3 article'),detail=$('#detail');
 let selection=0;
 function drawCrop(canvas,i){
  if(film.readyState<2)return;
@@ -98,12 +102,6 @@ detail.querySelector('button').onclick=()=>detail.close();
 detail.onclose=drawTrio;
 detail.onclick=e=>{if(e.target===detail)detail.close()};
 detail.onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key))focusMode((selection+(e.key==='ArrowRight'?1:2))%3)};
-freeze.onclick=()=>{
- film.hold=!film.hold;
- if(film.hold)film.pause();else play(film);
- freeze.querySelector('span').textContent=film.hold?'Продолжить сравнение':'Сравнить на паузе';
- freeze.querySelector('path').setAttribute('d',film.hold?'M4 2L14 8 4 14Z':'M3 2h3v12H3zm7 0h3v12h-3z');
-};
 function fraction(e,node){const r=node.getBoundingClientRect();return clamp((e.clientX-r.left)/r.width)}
 function trace(node,fn){
  let id=null;
