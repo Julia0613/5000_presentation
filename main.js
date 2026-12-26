@@ -113,13 +113,7 @@ function trace(node,fn){
 const journey=$('.journey'),hero=$('.hero');
 const ease=q=>{q=clamp(q);return q*q*(3-2*q)};
 let journeyProgress=0,renderScene=null,scrollLength=0,scrollStart=0;
-const take=({food:1,studio:2})[new URLSearchParams(location.search).get('scene')]||0;
-hero.dataset.take=String(take);
-if(take===1){
- $('.panelStory .tag').textContent='Три способа запекания';
- $('.panelStory h2').innerHTML='С паром <br>или до хруста?';
- $('.panelStory p').textContent='Пар помогает филе остаться сочным. Для румяной корочки добавьте обдув, а картофель фри запекайте горячим воздухом без пара.';
-}
+hero.dataset.take='2';
 const copyLayers=[$('.name'),$('.panelStory'),$('.insideStory')];
 const cues=$('.hero .actions');
 const beat=(v,a,b)=>ease((v-a)/(b-a));
@@ -128,16 +122,12 @@ let scriptState={};
 function direct(q){
  if(scriptState.position===q&&scriptState.width===hero.clientWidth)return;
  const phone=innerWidth<=760;
- const focus=band(q,.125,.36,.53,.78);
- const cross=band(q,.06,.24,.25,.39)+band(q,.51,.655,.66,.82);
- const enter=1-beat(q,.055,.195),panel=band(q,.26,.38,.515,.615),meal=beat(q,.705,.835);
- const fade=phone?[1-beat(q,.16,.22),band(q,.225,.31,.565,.63),beat(q,.65,.73)]:[enter,panel,meal];
- hero.style.setProperty('--blackout',take===2?band(q,.09,.24,.63,.74):0);
- const stage=$('.stage');
- const scale=phone?1+.074*cross:1+(.265+.02*take)*cross+.07*focus;
- const mobileY=phone?cross*-8:0;
- const offset=phone?0:(-.453*focus-.016*cross)*hero.clientWidth;
- stage.style.transform='translate3d('+offset+'px,'+mobileY+'%,0) scale('+scale+')';
+ const focus=band(q,.09,.30,.425,.543);
+ const zoom=band(q,.41,.545,.692,.815);
+ const cross=band(q,.04,.16,.17,.305)+band(q,.68,.795,.81,.94);
+ const enter=1-beat(q,.04,.138),panel=band(q,.20,.298,.402,.466),meal=beat(q,.847,.95);
+ const fade=[enter,panel,meal];
+ hero.style.setProperty('--blackout',band(q,.085,.24,.815,.934));
  hero.style.setProperty('--shift',focus);
  hero.style.setProperty('--cover',Math.min(1,cross+focus*.36));
  hero.style.setProperty('--story',q);
@@ -147,9 +137,9 @@ function direct(q){
   const hidden=String(fade[k]<.025);
   if(node.getAttribute('aria-hidden')!==hidden)node.setAttribute('aria-hidden',hidden)
  });
- const show=phone?1:Math.max(enter,meal);
+ const show=phone?1-band(q,.41,.51,.71,.805):Math.max(enter,meal);
  cues.style.opacity=show;cues.inert=show<.4;
- scriptState={focus,cross,phone,scale,position:q,width:hero.clientWidth};
+ scriptState={focus,cross,zoom,phone,position:q,width:hero.clientWidth};
 }
 function setKitchen(p){
  journeyProgress=p;journey.style.setProperty('--scroll',p);renderScene?.(p)
@@ -4383,7 +4373,7 @@ localP=position;`),N.fragmentShader=`uniform vec3 stripHue; varying vec3 localP;
    vec3 tint=mix(vec3(.058,.04,.034),pow(stripHue/.30,vec3(.62)),min(1.,pool*1.5));
    tint=mix(tint,mix(pow(stripHue/.3,vec3(.6)),vec3(1.),.61),smoothstep(.52,.98,pool));
    gl_FragColor=vec4(tint,max(shadow,.96*pool));}`}));p.rotation.x=-Math.PI/2,p.position.y=-.149,i.add(p),l.traverse(x=>{if(!x.isMesh)return;let w=x.material;if((w.name==="matte white"||w.name==="black glossy"||w.name==="black matte")&&_(w),w.transparent&&(w.depthWrite=!1,w.side=ze,w.envMapIntensity=.09,w.opacity=.055),w.name==="panel"){let N=w.emissiveMap;N.anisotropy=Math.min(12,n.capabilities.getMaxAnisotropy()),x.material=new qe({map:N,side:Ne}),x.material.onBeforeCompile=G=>{G.fragmentShader=G.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
-      diffuseColor.rgb=max(vec3(.00055),diffuseColor.rgb-vec3(.005))*1.78;
+      diffuseColor.rgb=max(vec3(.00055),diffuseColor.rgb-vec3(.0045))*1.94;
     `)}}w.name==="emi"&&(w.emissive.setRGB(1,.807,.52),w.color.setRGB(.24,.087,.018)),(w.name==="Golden fries"||w.name==="Roasted vegetables")&&(w.roughness=w.name==="Golden fries"?.33:.245,w.envMapIntensity=.2,w.onBeforeCompile=N=>{N.vertexShader=`varying vec3 vMeal;
 `+N.vertexShader.replace("#include <begin_vertex>",`#include <begin_vertex>
 vMeal=position;`),N.fragmentShader=`varying vec3 vMeal;
@@ -4554,43 +4544,70 @@ function signalFrame(clock){
  look(mainCamera,(motion.light-.5)*1.85+.22*Math.sin(clock*.67),.14+.08*Math.sin(clock*.51),1.045,0,0);
  copyFrame(1);$('.product').classList.add('rendered')
 }
-// The light trail, its soft penumbra and its highlights share one world-space path.
+// Three independent helices. A perspective-correct tangent makes the glow face
+// the camera even when the path crosses the rim or disappears behind the bowl.
 const effects=new Ai();i.add(effects);
 const fx={time:heat.time,turn:{value:0},gain:{value:0}};
-for(let layer=0;layer<5;layer++){
- const streak=new te(new _i(1,1,240,1),new We({side:2,depthWrite:false,transparent:true,
- uniforms:{...fx,layer:{value:layer}},
- vertexShader:`uniform float turn,layer,time;varying vec2 v;
- void main(){
-  v=uv;float t=uv.x;
-  float a=turn*7.7-t*5.7+layer*.048;
-  float r=.30+.048*sin(t*4.4+turn*3.)+.005*layer;
-  float h=.025+.165*(t-.5)+.058*sin(a+turn*3.)+.006*layer;
-  vec3 p=vec3(sin(a)*r*1.14,h,cos(a)*r);
-  vec4 mv=modelViewMatrix*vec4(p,1.);
-  mv.y+=(uv.y-.5)*(layer<.5?.059:(layer<1.5?.005:.0024));
-  gl_Position=projectionMatrix*mv;
- }`,
- fragmentShader:`varying vec2 v;uniform float gain,layer,time;
- void main(){
-  float x=abs(v.y-.5)*2.;
-  float fade=smoothstep(.0,.04,v.x)*(1.-smoothstep(.05,1.,v.x));
-  float shine=exp(-pow(abs(v.x-.16)*16.,2.));
-  float a=layer<.5?.72*exp(-x*4.):(1.-smoothstep(.05,1.,x))*(1.-layer*.136);
-  gl_FragColor=vec4(mix(vec3(1.,.54,.085),vec3(1.,.985,.76),clamp(shine+.65*step(.5,layer),0.,1.)),min(1.,1.4*gain*fade*a));
- }`}));
- streak.frustumCulled=false;streak.renderOrder=3;effects.add(streak)
+const goldPath=`
+uniform float turn,time,track,strand;
+vec3 rail(float t){
+ float drift=.38*sin(time*.8+track*2.7+t*3.);
+ float a=turn*6.283185+track*2.0944-t*(5.2+.65*track)+drift;
+ float braid=a*1.72+track+time*.84;
+ float spread=.006*strand;
+ float radius=.322+.025*sin(2.*a+track)+.018*cos(track*3.+t*4.)+spread*cos(braid);
+ float rise=.204*(t-.5)+.086*sin(a+track*.96)+.018*cos(2.*a-time*.54)+spread*sin(braid);
+ return vec3(1.055*radius*sin(a),.018+rise+.024*(track-1.),radius*cos(a)+.045);
+}`;
+for(let track=0;track<3;track++){
+ for(let strand=-2;strand<=2;strand++){
+  const streak=new te(new _i(1,1,206,1),new We({side:2,depthWrite:false,transparent:true,blending:2,
+   uniforms:{...fx,track:{value:track},strand:{value:strand}},
+   vertexShader:goldPath+`varying vec2 v;varying float depth;
+   void main(){
+    v=uv;
+    vec4 mv=modelViewMatrix*vec4(rail(v.x),1.);
+    vec4 next=modelViewMatrix*vec4(rail(v.x+.001),1.);
+    vec2 delta=next.xy*mv.z-mv.xy*next.z;
+    vec2 across=normalize(vec2(delta.y,-delta.x)+vec2(.0000001));
+    depth=smoothstep(.57,1.58,-mv.z);
+    mv.xy+=across*(v.y-.5)*(abs(strand)<.1?.087:.033);
+    gl_Position=projectionMatrix*mv;
+   }`,
+   fragmentShader:`uniform float gain,time,track,strand;varying vec2 v;varying float depth;
+   void main(){
+    float u=abs(v.y-.5)*2.;
+    float head=fract(v.x+time*.255+track*.32+strand*.007);
+    float pulse=exp(-pow(abs(head-.50)*10.,2.));
+    float sweep=.5+.5*cos(v.x*12.+track*1.9+time*2.8);
+    float taper=smoothstep(0.,.09,v.x)*(1.-smoothstep(.42,1.,v.x));
+    float width=(.017+.018*sweep+.018*pulse)*(.3+.7*taper);
+    float core=1.-smoothstep(width*.18,width+fwidth(u)*.55,u);
+    float bloom=exp(-u*5.2)*.24+exp(-u*15.)*.35;
+    float energy=(core+bloom)*taper*(1.-.52*depth)*gain;
+    energy*=(abs(strand)<.1?1.18:.57)*(.67+.39*sweep+.87*pulse);
+    vec3 color=mix(vec3(1.,.34,.04),vec3(1.,.79,.30),core*.71+pulse*.29);
+    color+=vec3(.15,.26,.56)*pulse*core;
+    gl_FragColor=vec4(color,energy);
+   }`}));
+  streak.frustumCulled=false;streak.renderOrder=3;effects.add(streak)
+ }
+ const flare=new te(new _i(.135,.135),new We({depthWrite:false,transparent:true,blending:2,
+  uniforms:{...fx,track:{value:track},strand:{value:0}},
+  vertexShader:goldPath+`varying vec2 v;varying float energy;
+  void main(){
+   float t=fract(.5-time*.255-track*.32);
+   v=uv-.5;energy=smoothstep(.0,.11,t)*(1.-smoothstep(.43,1.,t));
+   vec4 mv=modelViewMatrix*vec4(rail(t),1.);
+   mv.xy+=position.xy;gl_Position=projectionMatrix*mv;
+  }`,
+  fragmentShader:`uniform float gain;varying vec2 v;varying float energy;
+  void main(){
+   float a=exp(-length(v)*10.)+.65*exp(-abs(v.y)*104.-abs(v.x)*10.);
+   gl_FragColor=vec4(1.,.72,.25,energy*gain*a);
+  }`}));
+ flare.frustumCulled=false;flare.renderOrder=4;effects.add(flare)
 }
-// Edible details use curved surfaces, double-sided veins and light in camera space.
-const spark=new te(new _i(.104,.104),new We({transparent:true,depthWrite:false,uniforms:fx,
- vertexShader:`varying vec2 v;uniform float turn;void main(){
- v=uv-.5;float a=turn*7.7-.16*5.7;float radius=.30+.048*sin(.704+turn*3.);
- vec4 p=modelViewMatrix*vec4(sin(a)*radius*1.14,-.0311+.058*sin(a+turn*3.),cos(a)*radius,1.);
- p.xy+=position.xy;gl_Position=projectionMatrix*p;}`,
- fragmentShader:`varying vec2 v;uniform float gain;void main(){
- float f=exp(-length(v)*10.)+.65*exp(-abs(v.y)*105.-abs(v.x)*9.);
- gl_FragColor=vec4(1.,.88,.5,gain*f);}`}));
-spark.renderOrder=5;spark.frustumCulled=false;effects.add(spark);
 const herbs=[];
 function piece(type,seed){
  const shape=new _i(1,1,36,22);
@@ -4636,17 +4653,19 @@ function piece(type,seed){
  }`});
  const obj=new te(shape,material);effects.add(obj);return obj
 }
-const kinds=take===1?[1,0,2,1,3,1,0,1,2,1,0,1]:take===2?[]:[1,0,1,2,1,3,1];
+const kinds=[1,0,2,1,3,1,0,1,2,1,0,1];
 kinds.forEach((type,k)=>herbs.push(piece(type,k)));
 function choreograph(q,time){
- const wave=band(q,.025,.19,.28,.42),finish=band(q,.49,.61,.77,.94);
- fx.turn.value=q*1.88+.03*Math.sin(time*.82);fx.gain.value=(wave+finish)*(take===1?.36:take===2?.66:.97);
+ const wave=band(q,.015,.135,.215,.335),finish=band(q,.715,.795,.845,.967);
+ fx.turn.value=beat(q,0,.39)*1.46+beat(q,.65,1)*1.27+.055*Math.sin(.69*time);
+ fx.gain.value=(wave+finish)*.97;
+ effects.visible=fx.gain.value>.001||q>.04&&q<.36;
  herbs.forEach((obj,k)=>{
-  const t=clamp((q-(take===1?.058:.475)-.064*(k%4)/3)/(take===1?.36:.39));
+  const t=clamp((q-.04-.053*(k%4)/3)/.267);
   const a=k*2.39996+t*3.65+.08*Math.sin(time+k);
   const side=Math.sin(a);
   const radius=.355-.043*t-.19*ease((t-.52)/.48);
-  const size=([.024,.039,.037,.048][kinds[k]])*(take===1?1.16:.97);
+  const size=([.024,.039,.037,.048][kinds[k]])*1.16;
   const weight=band(t,0,.24,.68,1);
   obj.visible=weight>.001;
   if(!obj.visible)return;
@@ -4656,31 +4675,46 @@ function choreograph(q,time){
  })
 }
 let qNow=journeyProgress;
-s.setViewOffset(1210,1000,-436,-210,2082,1580);
+let layout;
 function R(){
  selectScene(0);
  const q=qNow,clock=e?0:elapsed*.001;
  direct(q);
- const {focus,cross}=scriptState;
+ const {focus,cross,zoom,phone}=scriptState;
  const intro=e?0:1-ease(elapsed/1450);
- 
- const pan=beat(q,.09,.455),returning=beat(q,.465,.88);
- opening=take===1?beat(q,.155,.48)*.82+.18*beat(q,.55,.88):beat(q,.56,.875);
- const angle=(take===2?-.48+.48*pan+.52*returning:take===1?.40-.92*pan+.94*returning:-.39+.79*pan-.78*beat(q,.42,.68)+.91*beat(q,.68,.94))-.29*intro;
- const high=.178+focus*(take===2?.93:take===1?.122:.56)+opening*(take===1?.45:.38)+intro*.13;
- const distance=1.044+.222*opening+(take===1?.09:.18)*focus+.055*cross+.095*intro;
- const center=.102*opening+.035*focus;
+ const pan=beat(q,.07,.35),returning=beat(q,.69,.906);
+ opening=.82*beat(q,.105,.36)+.18*beat(q,.78,.95);
+ const angle=(.4-.92*pan+.94*returning-.29*intro)*(1-zoom);
+ const high=(.178+focus*.12+opening*.45+intro*.13)*(1-zoom)+1.407*zoom;
+ const distance=(1.044+.222*opening+.105*focus+.055*cross+.095*intro)*(1-zoom)+.592*zoom;
+ const center=(.102*opening+.035*focus)*(1-zoom)+.067*zoom;
+ const {w,h,x,y,unit}=layout;
+ const size=phone?1+.068*cross:1+.258*cross+.073*focus;
+ const cx=phone?w/2:x+(.265*w-x)*focus+(w/2-x)*zoom-(x-w/2)*beat(q,.69,.78)*(1-beat(q,.78,.94))*(1-zoom);
+ const cy=(y-(phone?.033*h*cross:0))*(1-zoom)+h*.50*zoom;
+ const span=phone?Math.min(w*2.68,h*1.73):Math.min(w*.94,h*2.08);
+ const k=unit*size*(1-zoom)+span*.592/654*zoom;
+ const slide=zoom*(phone?Math.max(0,.15-.137*w/span)*(2*beat(q,.535,.705)-1):0)-.001*zoom;
+ s.setViewOffset(1210,1000,605-cx/k,500-cy/k,w/k,h/k);
  floorShadow.position.z=.2*opening;floorShadow.visible=opening>.001;floorShadow.scale.set(.98,.6+.4*opening,1);
  for(const [node,z] of moving)node.position.z=z+opening*.2;
  steam.visible=opening>.08;steam.position.set(0,.067,.2*opening+.065);steam.rotation.y=angle;
  steam.material.uniforms.intensity.value=opening*(.25+.04*Math.sin(clock*1.17));
  choreograph(q,clock);
- look(s,angle,high,distance,.009*focus,center);
+ look(s,angle,high,distance,.13*zoom+.009*focus*(1-zoom),center);
+ s.position.x+=slide;
+ s.lookAt(slide,.13*zoom+.009*focus*(1-zoom),center);
  n.render(i,s);T=false
 }
 function frame(q){T=true}
-function resize(){n.setPixelRatio(Math.min(innerWidth<761?1.9:1.48,Math.max(1.1,devicePixelRatio)));n.setSize(t.clientWidth,t.clientHeight,false);T=true}
-resize();R();r.classList.add('ready');renderScene=frame;measureJourney();new ResizeObserver(resize).observe(r);
+function resize(){
+ const w=hero.clientWidth,h=hero.clientHeight;
+ layout={w,h,x:r.offsetLeft+r.clientWidth/2,y:r.offsetTop+r.clientHeight/2,unit:r.clientHeight/1000};
+ Object.assign(t.style,{left:-r.offsetLeft+'px',top:-r.offsetTop+'px',width:w+'px',height:h+'px'});
+ n.setPixelRatio(Math.min(2.4,2140/w,Math.max(1.38,devicePixelRatio)));
+ n.setSize(w,h,false);T=true;scriptState.position=-1;
+}
+resize();R();r.classList.add('ready');renderScene=frame;measureJourney();new ResizeObserver(resize).observe(r);new ResizeObserver(resize).observe(hero);
 function animate(time){
  requestAnimationFrame(animate);
  if(document.hidden||time-I<15||$('#model').open)return;

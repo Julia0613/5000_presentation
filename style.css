@@ -355,3 +355,12 @@ html:has(#detail[open]){overflow:hidden}
  .journey .hero .insideStory h2,.journey .hero .panelStory h2{font-size:clamp(20px,6.35vw,30px)}
  .journey .hero .panelStory h2 br{display:none}
 }
+
+.journey.live:after{height:245svh}
+.hero .stage.ready{transform:none!important;overflow:visible}
+.hero .stage.ready canvas{max-width:none;max-height:none;pointer-events:none}
+.hero .backlight{background:radial-gradient(ellipse at 32% 54%,#9c6336 0%,#503320 25%,#20140e 51%,#100d0b 85%)}
+@media(max-width:760px){
+ .journey.live:after{height:232svh}
+ .hero .backlight{background:radial-gradient(ellipse at 50% 63%,#986135,#3f2518 31%,#20140e 53%,#100d0b 86%)}
+}
