@@ -385,7 +385,7 @@ html:has(#detail[open]){overflow:hidden}
 .bookNav button svg,.bar button svg{display:block}
 .bookNav button:hover,.bar button:hover{background:#ffedc522;border-color:#ffe1a3}
 .bookNav button:disabled{opacity:.35;cursor:default}
-.bookNav .readLabel,.bookNav span{width:clamp(170px,19vw,274px);height:auto;min-height:44px;font:500 clamp(13px,1.08vw,17px)/1.3 Montserrat;text-align:center;border:none;border-radius:12px}
+.bookNav .readLabel,.bookNav span{display:grid;place-items:center;width:clamp(170px,19vw,274px);height:auto;min-height:44px;font:500 clamp(13px,1.08vw,17px)/1.3 Montserrat;text-align:center;border:none;border-radius:12px}
 #reader{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;background:radial-gradient(ellipse at center,#583019,#110c09 78%);padding:0;border-radius:0;color:white;overflow:hidden}
 #reader[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 #reader .bar,#reader .bookNav{padding:10px 4%;gap:12px}
