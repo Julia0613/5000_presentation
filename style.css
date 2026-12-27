@@ -428,3 +428,10 @@ body:has(#reader[open]){overflow:hidden}
 #sensor .cutaway video::-webkit-media-controls{display:none!important}
 
 .paperView>button{display:block;border-radius:0;padding:0;background:white;cursor:pointer}
+
+@media(max-width:767px){
+ .journey .hero .stage:not(.ready) .backup{display:block;mix-blend-mode:normal;filter:brightness(1.45)}
+ .journey .hero .stage:not(.ready){mix-blend-mode:multiply}
+ .hero .stage:not(.ready) .dawn{display:none}
+ .journey .hero .stage.ready canvas{animation:none}
+}
