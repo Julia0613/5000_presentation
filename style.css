@@ -87,7 +87,7 @@ h1 span{display:block;font-size:.48em;letter-spacing:-.02em;margin-bottom:.3em}
 .compare3 video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .compare3 article{background:white;border-radius:20px;min-width:0}
 .compare3 article>div{padding:20px 22px 24px}
-.compare3 button{position:relative;width:100%;display:block;overflow:hidden;border-radius:20px;cursor:zoom-in}
+.compare3 button{position:relative;width:100%;display:block;overflow:hidden;border-radius:20px;cursor:pointer}
 .compare3 canvas,#detail canvas{display:block;width:100%;height:auto;background:url(trio.webp) center top/100% 300% no-repeat;transition:transform .45s}
 .compare3 button span{position:absolute;bottom:10px;right:10px;display:grid;place-items:center;background:#17141188;color:white;width:32px;height:32px;border-radius:50%;font:21px Arial}
 .compare3 small{font-weight:600;color:var(--red);font-size:14px}
@@ -374,7 +374,7 @@ html:has(#detail[open]){overflow:hidden}
 .studio,.studio canvas,.studio:before{position:absolute;inset:0;width:100%;height:100%}
 .studio{z-index:-1;background:radial-gradient(ellipse at 70% 48%,#8c4e23 0%,#402113 36%,#140d09 72%,#0d0908)}
 .studio:before{content:'';background:linear-gradient(98deg,#fffcf5 4%,#fffaf0 38%,#fff1d894 45%,transparent 56%);opacity:calc(1 - var(--open))}
-#offer .readBook{position:absolute;inset:13% 2% 18% 52%;cursor:zoom-in;display:block;border-radius:20px}
+#offer .readBook{position:absolute;inset:13% 2% 18% 52%;cursor:pointer;display:block;border-radius:20px}
 #offer.exposed .readBook{left:2%}
 #offer .notes{position:absolute;top:6%;width:100%;text-align:center;opacity:var(--open);color:white;pointer-events:none;padding:0 12px;transform:translateY(calc(-20px * (1 - var(--open))))}
 .notes .topic{font:600 clamp(12px,1vw,16px) Montserrat;color:#ffcf89;margin-bottom:10px}
@@ -390,12 +390,12 @@ html:has(#detail[open]){overflow:hidden}
 #reader[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 #reader .bar,#reader .bookNav{padding:10px 4%;gap:12px}
 .bar span{margin-right:auto;font:400 clamp(14px,1.4vw,22px) Unbounded}
-.paperView{overflow:auto;overscroll-behavior:contain;display:flex;cursor:zoom-in}
-.paperView>div{margin:auto;flex:none;width:min(97vw,calc((100dvh - 144px)*1.48));overflow:hidden;box-shadow:0 6px 26px #0008}
+.paperView{overflow:auto;overscroll-behavior:contain;display:flex;cursor:pointer}
+.paperView>button{margin:auto;flex:none;width:min(97vw,calc((100dvh - 144px)*1.48));overflow:hidden;box-shadow:0 6px 26px #0008}
 .paperView img{width:200%;max-width:none;height:auto;display:block}
 .paperView.right img{transform:translateX(-50%)}
-.paperView.big{cursor:zoom-out}
-.paperView.big>div{width:max(145vw,1240px)}
+
+
 body:has(#reader[open]){overflow:hidden}
 @media(max-width:950px){.bookNav{gap:7px}.bookNav button,.bar button{width:40px;height:40px}.bookNav .readLabel,.bookNav span{width:154px;font-size:12px}}
 @media(max-width:767px){
@@ -410,8 +410,8 @@ body:has(#reader[open]){overflow:hidden}
  #offer .bookNav{bottom:3%}
  #offer .notes{top:9%}
  .notes h3{font-size:21px}
- .paperView>div{width:98vw}
- .paperView.big>div{width:920px}
+ .paperView>button{width:98vw}
+ 
  #reader .bookNav{padding-bottom:max(12px,env(safe-area-inset-bottom))}
 }
 @media(max-height:570px){#offer{position:relative;top:0}}
@@ -420,4 +420,11 @@ body:has(#reader[open]){overflow:hidden}
  #offer .recipeName{display:block;position:absolute;bottom:18%;text-align:center;color:#ffdea3;font:500 14px Montserrat;width:100%;opacity:var(--open)}
  #offer .studio canvas{mask-image:none}
 }
-@media(max-width:767px){.paperView.big>div{width:max(780px,calc((100dvh - 135px)*1.48))}}
+@media(max-width:767px){}
+#sensor .cutaway canvas{background:#100f0f url(wired.webp) center/contain no-repeat}
+#sensor .cutaway canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#sensor .cutaway video{pointer-events:none}
+#sensor .cutaway video::-webkit-media-controls-start-playback-button{display:none!important}
+#sensor .cutaway video::-webkit-media-controls{display:none!important}
+
+.paperView>button{display:block;border-radius:0;padding:0;background:white;cursor:pointer}

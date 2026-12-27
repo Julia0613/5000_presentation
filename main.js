@@ -280,7 +280,7 @@ function setZone(k){
  zones.forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
  const [tag,title,body]=thermalTexts[k];
  $('#thermal .tag').textContent=tag;$('#thermal h2').innerHTML=title;$('#thermal p').textContent=body;
- if(!reduced)$('#thermal h2').animate([{opacity:0,translate:'0 10px'},{opacity:1,translate:'0 0'}],{duration:380})
+ if(!reduced)$('#thermal h2').animate([{opacity:0,translate:'0 10px'},{opacity:1,translate:'0 0'}],{duration:240})
 }
 zones.forEach((b,k)=>b.onclick=()=>setZone(k));
 const sceneObserver=new IntersectionObserver(events=>events.forEach(entry=>{
@@ -4460,6 +4460,22 @@ floorShadow.material.fragmentShader=`varying vec2 p;void main(){
  gl_FragColor=vec4(.092,.048,.024,shade);
 }`;
 floorShadow.position.y=-.1492;i.add(floorShadow);
+// The divider has its own baked vertex tint. Use neutral coated metal in every scene.
+l.children[36].traverse(mesh=>{
+ if(!mesh.isMesh||mesh.material.name!=='Divider')return;
+ const coating=mesh.material.clone();
+ coating.vertexColors=false;
+ coating.color.setHex(0x191919);
+ coating.roughness=.64;coating.metalness=.22;coating.envMapIntensity=.16;
+ coating.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   float metalLight=dot(outgoingLight,vec3(.30,.59,.11));
+   outgoingLight=vec3(.003+.058*metalLight/(metalLight+.049));
+   #include <opaque_fragment>
+  `);
+ };
+ mesh.material=coating;
+});
 for(const part of [6,10,11])l.children[part].traverse(mesh=>{if(mesh.isMesh){mesh.material=mesh.material.clone();mesh.material.color.setScalar(.016);mesh.material.envMapIntensity=.085;mesh.material.metalness=.38}});
 // One GPU context draws the kitchen, thermal cutaway and colour studio.
 const ledMaterial=l.children[19].material, normalGlow=ledMaterial.emissive.clone(),normalBand=ledMaterial.color.clone();
@@ -4765,7 +4781,7 @@ function resize(){
  const w=hero.clientWidth,h=hero.clientHeight;
  layout={w,h,x:r.offsetLeft+r.clientWidth/2,y:r.offsetTop+r.clientHeight/2,unit:r.clientHeight/1000};
  Object.assign(t.style,{left:-r.offsetLeft+'px',top:-r.offsetTop+'px',width:w+'px',height:h+'px'});
- n.setPixelRatio(Math.min(2.4,2140/w,Math.max(1.38,devicePixelRatio)));
+ n.setPixelRatio(Math.min(2,1840/w,Math.max(1.15,devicePixelRatio)));
  n.setSize(w,h,false);T=true;scriptState.position=-1;
 }
 resize();R();r.classList.add('ready');renderScene=frame;measureJourney();new ResizeObserver(resize).observe(r);new ResizeObserver(resize).observe(hero);
@@ -4799,22 +4815,28 @@ requestAnimationFrame(animate)
  const labels=['Листать книгу','Куриное филе с песто','Мясные маффины','Ленивая пахлава'];
  const pages=[52,53,110,111,146,147];
  const notes=[['Ингредиенты','Точные пропорции для каждого блюда'],['Советы шеф-повара','Отожмите цукини, чтобы маффины сохранили форму'],['Время и температура','Настройки аэрогриля для каждого рецепта']];
- const sheets=[0,26,55,73].map(id=>{const img=new Image();img.decoding='async';img.dataset.file='book'+id+'.jpg?v=75';return img});
+ const sheets=[0,26,55,73].map(id=>{const img=new Image();img.decoding='async';img.dataset.file=id?'preview'+id+'.jpg':'book0.jpg';return img});
+ const full=[null,...[26,55,73].map(id=>{const img=new Image();img.dataset.file='book'+id+'.jpg?v=75';return img})];
+ function prepare(id){
+  const img=full[id];
+  if(img&&!img.src){img.src=img.dataset.file;img.decode().catch(()=>{})}
+ }
+ let copyHeight=0,prevExposure=-1;
  let W,H,mobile,visible=false,raf=0,last=0,pose=0,target=0,stage=0,goal=0,from=0,into=0,begin=0,loaded=false,index=0,busy=false;
  const start=()=>{if(!raf&&visible)raf=requestAnimationFrame(draw)};
  const fade=(x,a,b)=>ease((x-a)/(b-a));
  function size(){
-  W=scene.clientWidth;H=scene.clientHeight;mobile=innerWidth<768;
-  const dpi=Math.min(devicePixelRatio||1.5,2.4,2450/W);
+  W=scene.clientWidth;H=scene.clientHeight;copyHeight=$('.offer .wrap').offsetHeight;mobile=innerWidth<768;
+  const dpi=Math.min(devicePixelRatio||1.5,2,1720/W);
   canvas.width=W*dpi;canvas.height=H*dpi;ctx.setTransform(dpi,0,0,dpi,0,0);
   track.style.height=!reduced&&H+$('header').offsetHeight+6<=innerHeight&&innerHeight>570?H+innerHeight*1.72+'px':'auto';
   scrollBook();start()
  }
  function choose(k){
   if(k===goal)return;
-  goal=k;
+  goal=k;prepare(k);
   $('.readLabel').textContent=k?'Читать крупно':'Листать книгу';
-  $('.readBook').setAttribute('aria-label',k?'Читать крупно. '+labels[k]:'Открыть книгу');
+
   const msg=notes[Math.max(0,k-1)];
   $('.recipeName').textContent=k?labels[k]:'';
   $('.notes .topic').textContent=msg[0];$('.notes h3').textContent=msg[1];
@@ -4841,60 +4863,58 @@ requestAnimationFrame(animate)
  }
  const prev=$('#offer .prev'),next=$('#offer .next');
  function arrow(step){
-  const shown=busy&&performance.now()-begin<620?from:into;
-  go(shown+step)
+  go(goal+step)
  }
  prev.onclick=()=>arrow(-1);next.onclick=()=>arrow(1);
- function zoom(){
-  const big=paper.classList.toggle('big');
-  $('.zoomPage').setAttribute('aria-label',big?'Уменьшить страницу':'Увеличить страницу');
-  $('.zoomPage path').setAttribute('d','M15 15l6 6M7 10h6'+(big?'':'M10 7v6'));
-  paper.scrollTo({left:big?(index%2?0:paper.scrollWidth*.38):0,top:0,behavior:"instant"})
- }
  function read(i){
   index=(i+6)%6;const id=Math.floor(index/2)+1;
   paper.classList.toggle('right',index%2===1);
-  const img=paper.querySelector('img');img.src=sheets[id].src;img.alt='Книга рецептов DEMIAND, страница '+pages[index];
+  const img=paper.querySelector('img');prepare(id);prepare(id%3+1);
+  const large=full[id];
+  img.src=large.naturalWidth?large.src:sheets[id].src;
+  if(!large.naturalWidth)large.decode().then(()=>{if(Math.floor(index/2)+1===id)img.src=large.src}).catch(()=>{});
+  img.alt='Книга рецептов DEMIAND, страница '+pages[index];
   $('#reader .bookNav span').textContent='Страница '+pages[index];
-  if(paper.classList.contains('big'))zoom();
+
   paper.scrollTo(0,0);
-  if(mobile)zoom();
-  if(!reduced)paper.firstElementChild.animate([{transform:'perspective(1400px) rotateY(-12deg)',opacity:.52},{transform:'perspective(1400px) rotateY(0)',opacity:1}],{duration:380})
+
+  if(!reduced)paper.firstElementChild.animate([{transform:'perspective(1400px) rotateY(-12deg)',opacity:.52},{transform:'perspective(1400px) rotateY(0)',opacity:1}],{duration:240})
  }
  function openBook(ev){
-  const seen=busy&&performance.now()-begin<620?from:into;
+  const seen=busy&&performance.now()-begin<310?from:into;
   if(!seen){go(1);return}
-  reader.showModal();read((seen-1)*2+Number(!mobile&&ev.currentTarget===canvasButton&&ev.detail&&ev.clientX>scene.getBoundingClientRect().left+W/2))
+  reader.showModal();read((seen-1)*2)
  }
  const canvasButton=$('.readBook');
- canvasButton.onclick=$('.readLabel').onclick=openBook;
+ canvasButton.onclick=()=>arrow(1);$('.readLabel').onclick=openBook;
  $('#reader .prev').onclick=()=>read(index-1);$('#reader .next').onclick=()=>read(index+1);
- $('.zoomPage').onclick=paper.onclick=zoom;
+ paper.firstElementChild.onclick=()=>read(index+1);
  reader.onclose=()=>{const n=Math.floor(index/2)+1;busy=false;from=into=n;go(n);start()};$('.closeBook').onclick=()=>reader.close();
- reader.onkeydown=ev=>{if(!paper.classList.contains('big')&&['ArrowLeft','ArrowRight'].includes(ev.key)){ev.preventDefault();read(index+(ev.key==='ArrowRight'?1:-1))}};
+ reader.onkeydown=ev=>{if(['ArrowLeft','ArrowRight'].includes(ev.key)){ev.preventDefault();read(index+(ev.key==='ArrowRight'?1:-1))}};
  // Draw a flexible sheet. Integrate the tangent from the binding outwards,
  // then project each strip with perspective and light the two faces separately.
  function draw(now){
   raf=0;if(!visible||reader.open)return;
   if(now-last<30&&!busy&&goal===from&&pose===target&&!reduced){start();return}const dt=Math.min(64,now-last);last=now;
-  pose+=((goal?1:target)-pose)*(reduced?1:1-Math.exp(-dt/145));
+  pose+=((goal?1:target)-pose)*(reduced?1:1-Math.exp(-dt/95));
   if(Math.abs(pose-target)<.001)pose=target;
   if(!busy&&goal!==from&&(from||pose>.5||!goal)){
    into=goal;begin=now;busy=true
   }
-  const t=busy?(reduced?1:clamp((now-begin)/1180)):1;
+  const t=busy?(reduced?1:clamp((now-begin)/620)):1;
   if(t===1){from=into;busy=false}
   const move=ease(t),open=from?(into?1:1-move):(into?move:0);
   const exposure=Math.max(pose,open);
-  scene.style.setProperty('--open',exposure);
+  if(prevExposure!==exposure){prevExposure=exposure;scene.style.setProperty('--open',exposure);
   scene.style.setProperty('--nav',(mobile?50:75-25*exposure)+'%');
-  scene.classList.toggle('exposed',goal>0);$('.offer .wrap').inert=exposure>.68;
+  $('.offer .wrap').inert=exposure>.68;}
+  scene.classList.toggle('exposed',goal>0);
   ctx.clearRect(0,0,W,H);
   const clock=reduced?0:now*.001;
   const centerX=W*(mobile?.5:.747-.247*exposure);
-  const low=mobile?Math.max(.67*H,($('.offer .wrap').offsetHeight+H*.87)/2):.456*H;
+  const low=mobile?Math.max(.67*H,(copyHeight+H*.87)/2):.456*H;
   const centerY=low+(.51*H-low)*exposure;
-  const closed=mobile?Math.max(92,Math.min(W*.78,(H*.866-$('.offer .wrap').offsetHeight)*1.25)):Math.min(W*.39,H*.81);
+  const closed=mobile?Math.max(92,Math.min(W*.78,(H*.866-copyHeight)*1.25)):Math.min(W*.39,H*.81);
   const spread=mobile?Math.min(.91*W,.72*H):Math.min(W*.452,H*.815);
   const width=closed+(spread-closed)*exposure+Math.sin(Math.PI*exposure)*W*.085;
   const height=width/1.4815;
@@ -4914,7 +4934,7 @@ requestAnimationFrame(animate)
     g.addColorStop(0,'#ffb03d05');g.addColorStop(spot*.95,'#ffac4450');g.addColorStop(spot,'#fff5b9');g.addColorStop(.05+spot*.95,'#ffaf4680');g.addColorStop(1,'#ffbc5008');
     ctx.strokeStyle=g;ctx.lineWidth=(.84+shine*.72)/ry;
     ctx.globalAlpha=front?(mobile?.88:.75)*(1-exposure*.52):.95;
-    ctx.shadowColor='#ffad39';ctx.shadowBlur=10;
+    ctx.shadowColor='#ffad39';ctx.shadowBlur=0;
     ctx.beginPath();ctx.arc(0,0,1,front?0:Math.PI,front?Math.PI:Math.PI*2);ctx.stroke();
     ctx.restore();
     if(front){
@@ -4934,7 +4954,7 @@ requestAnimationFrame(animate)
    if(!id&&left||mobile&&!busy&&id&&!left)return;
    const img=sheets[id],x=left?-width:0,y=-height/2;
    if(!img.naturalWidth)return;
-   ctx.save();ctx.shadowColor='#140700bd';ctx.shadowBlur=22;ctx.shadowOffsetY=14;
+   ctx.save();ctx.shadowColor='#140700bd';ctx.shadowBlur=busy?0:10;ctx.shadowOffsetY=busy?4:8;
    ctx.fillStyle='#ffecc9';ctx.fillRect(x,y+3,width,height);ctx.shadowColor='transparent';
    ctx.drawImage(img,left?0:img.width/2,0,img.width/2,img.height,x,y,width,height);
    const sh=ctx.createLinearGradient(0,0,left?-width:width,0);
@@ -4944,7 +4964,7 @@ requestAnimationFrame(animate)
   const forward=into>=from;
   side(forward?from:into,true);side(forward?into:from,false);
   if(busy){
-   const u=forward?move:1-move,steps=112;
+   const u=forward?move:1-move,steps=mobile?32:52;
    let x=0,z=0;
    const fold=ctx.createLinearGradient(-width,0,width,0);
    const shadow=.5+.44*Math.cos(u*Math.PI);
@@ -4970,11 +4990,18 @@ requestAnimationFrame(animate)
   ctx.restore();ctx.restore();
   if(!reduced||busy||goal!==from)start()
  }
+ function loadSheets(){
+  if(loaded)return;
+  loaded=true;
+  sheets.forEach(img=>{img.onload=start;img.src=img.dataset.file;img.decode().catch(()=>{})})
+ }
+ const warmup=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){loadSheets();warmup.disconnect()}},{rootMargin:'1700px'});
+ warmup.observe(scene);
  new IntersectionObserver(([entry])=>{
   visible=entry.isIntersecting;
-  if(visible&&!loaded){loaded=true;sheets.forEach(img=>{img.onload=start;img.src=img.dataset.file})}
+  if(visible)loadSheets()
   start()
- },{rootMargin:'350px'}).observe(scene);
+ },{rootMargin:'60px'}).observe(scene);
  new ResizeObserver(size).observe(scene);
  window.addEventListener('resize',size);window.addEventListener('scroll',scrollBook,{passive:true});size()
 }
