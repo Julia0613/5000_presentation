@@ -364,37 +364,60 @@ html:has(#detail[open]){overflow:hidden}
 .tasting .meal img{height:100%;object-fit:cover}
 @media(prefers-reduced-motion:no-preference){.tasting section{transition:opacity .28s ease-in-out}}
 .figures{align-items:stretch;grid-auto-rows:1fr}
-#offer{align-items:center;overflow:hidden}
-#offer .tag{font-weight:600}
-.giftStage{grid-area:1/2;position:relative;isolation:isolate;overflow:hidden;border-radius:20px;aspect-ratio:1.41;background:radial-gradient(ellipse at 58% 47%,#ad6940 0%,#562913 33%,#24140e 61%,#100b09 95%);color:white}
-.giftStage:before{content:'';position:absolute;inset:0;background:linear-gradient(116deg,transparent 33%,#ffdc9b3b 49%,transparent 66%);transform:translateX(-110%)}
-.giftStage.arrive:before{transform:translateX(110%);transition:transform 2.2s ease}
-.folio,.leafNav button{background:none;color:inherit;padding:0;cursor:pointer;border:none}
-.folio{position:absolute;inset:0 0 11%;width:100%;height:89%;perspective:1300px;display:grid;place-items:center}
-.book,.leaf,.leaf span{display:block;transform-style:preserve-3d}
-.book{width:90%;aspect-ratio:2.963;position:relative;transform:rotateX(22deg) rotateZ(-11deg) translateX(-38%) translateY(28%) scale(.66);transition:transform 1.08s cubic-bezier(.22,.77,.17,1)}
-.arrive .book{transform:rotateX(11deg) rotateY(-12deg) rotateZ(-5deg) scale(1.54) translateX(-25%)}
-.arrive.opened .book{transform:rotateX(7deg) rotateY(0deg) rotateZ(0deg) scale(1)}
-.leaf{position:absolute;inset:0 0 0 50%;transform-origin:0 50%;transition:transform .94s cubic-bezier(.32,.08,.2,1);transform:translateZ(var(--z)) rotateY(0deg)}
-.leaf.turned{transform:translateZ(var(--z)) rotateY(-179.7deg)}
-.leaf span{position:absolute;inset:0;background:#fff var(--page) right center/200% 100% no-repeat;border-radius:1px 5px 5px 1px;backface-visibility:hidden;box-shadow:0 1px #fff,0 3px #b8a790,0 4px #f4e3ce,0 9px 16px #10050170}
-.leaf .verso{transform:rotateY(180deg);background-position:left center;border-radius:5px 1px 1px 5px}
-.leaf span:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#240c0038,transparent 6%,#fff2 10%,transparent 24%)}
-.leaf .verso:after{transform:scaleX(-1)}
-.leafNav{display:flex;align-items:center;justify-content:center;gap:12px;position:absolute;bottom:4%;width:100%;font:500 clamp(11px,1vw,15px) Montserrat}
-.leafNav span{text-align:center;min-width:12em}
-.leafNav button{width:36px;height:36px;border-radius:50%;border:1px solid #fff6;font:24px/1 Arial}
-.leafNav button:hover{background:#ffffff26}
-.ribbons{position:absolute;inset:0;pointer-events:none;transform:rotate(-16deg)}
-.ribbons i{position:absolute;inset:24% -16%;border-radius:50%;border:1px solid #edac5059;box-shadow:0 0 15px #fd9e3b2b,inset 0 0 10px #ffae4426}
-.ribbons i:nth-child(2){transform:rotate(-7deg) scale(.93)}
-.ribbons i:nth-child(3){transform:rotate(14deg) scale(.87)}
-.ribbons i:after{content:'';position:absolute;offset-path:ellipse(50% 50% at center);width:11%;height:2px;background:linear-gradient(90deg,transparent,#fff8c7,transparent);filter:drop-shadow(0 0 4px #ffbf54);animation:glint 6s linear infinite}
-.ribbons i:nth-child(2):after{animation-delay:-2.7s}
-.ribbons i:nth-child(3):after{animation-delay:-4s}
-@keyframes glint{to{offset-distance:100%}}
-@media(max-width:767px){.giftStage{grid-area:2/1;aspect-ratio:1.24}.leafNav{bottom:2%}.folio{height:83%}.figures{grid-auto-rows:auto}}
-@media(prefers-reduced-motion:reduce){.giftStage *,.giftStage:before,.ribbons i:after{transition:none!important;animation:none!important}}
 .tasting #basket .meal{display:block}
 .tasting #basket .meal img{display:block;width:100%;height:100%;object-fit:cover}
-.giftStage{overflow:clip}
+.bookTrack{position:relative}
+#offer{display:flex;align-items:center;isolation:isolate;overflow:clip;position:sticky;top:calc(var(--header-height) + 6px);height:calc(100svh - var(--header-height) - 22px);max-height:900px;min-height:450px;margin:0;padding:0;--open:0;--nav:75%}
+#offer .wrap{position:relative;width:49%;padding:0 2% 0 4%;opacity:calc(1 - var(--open));transform:translateY(calc(48px * var(--open))) scale(calc(1 - .12 * var(--open)));transform-origin:left center}
+#offer .wrap p{max-width:435px;margin:20px 0 26px}
+#offer .phone{display:block;width:fit-content}
+.studio,.studio canvas,.studio:before{position:absolute;inset:0;width:100%;height:100%}
+.studio{z-index:-1;background:radial-gradient(ellipse at 70% 48%,#8c4e23 0%,#402113 36%,#140d09 72%,#0d0908)}
+.studio:before{content:'';background:linear-gradient(98deg,#fffcf5 4%,#fffaf0 38%,#fff1d894 45%,transparent 56%);opacity:calc(1 - var(--open))}
+#offer .readBook{position:absolute;inset:13% 2% 18% 52%;cursor:zoom-in;display:block;border-radius:20px}
+#offer.exposed .readBook{left:2%}
+#offer .notes{position:absolute;top:6%;width:100%;text-align:center;opacity:var(--open);color:white;pointer-events:none;padding:0 12px;transform:translateY(calc(-20px * (1 - var(--open))))}
+.notes .topic{font:600 clamp(12px,1vw,16px) Montserrat;color:#ffcf89;margin-bottom:10px}
+.notes h3{font:400 clamp(18px,2.1vw,32px)/1.2 Unbounded;text-wrap:balance}
+.bookNav,.bar{display:flex;justify-content:center;align-items:center;color:#fff;gap:14px}
+#offer .bookNav{position:absolute;left:var(--nav);transform:translateX(-50%);bottom:6%;width:max-content;max-width:99%}
+.bookNav button,.bar button{display:grid;place-items:center;color:inherit;width:46px;height:46px;flex-shrink:0;border-radius:50%;border:1px solid #ffefd394}
+.bookNav button svg,.bar button svg{display:block}
+.bookNav button:hover,.bar button:hover{background:#ffedc522;border-color:#ffe1a3}
+.bookNav button:disabled{opacity:.35;cursor:default}
+.bookNav .readLabel,.bookNav span{width:clamp(170px,19vw,274px);height:auto;min-height:44px;font:500 clamp(13px,1.08vw,17px)/1.3 Montserrat;text-align:center;border:none;border-radius:12px}
+#reader{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;background:radial-gradient(ellipse at center,#583019,#110c09 78%);padding:0;border-radius:0;color:white;overflow:hidden}
+#reader[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#reader .bar,#reader .bookNav{padding:10px 4%;gap:12px}
+.bar span{margin-right:auto;font:400 clamp(14px,1.4vw,22px) Unbounded}
+.paperView{overflow:auto;overscroll-behavior:contain;display:flex;cursor:zoom-in}
+.paperView>div{margin:auto;flex:none;width:min(97vw,calc((100dvh - 144px)*1.48));overflow:hidden;box-shadow:0 6px 26px #0008}
+.paperView img{width:200%;max-width:none;height:auto;display:block}
+.paperView.right img{transform:translateX(-50%)}
+.paperView.big{cursor:zoom-out}
+.paperView.big>div{width:max(145vw,1240px)}
+body:has(#reader[open]){overflow:hidden}
+@media(max-width:950px){.bookNav{gap:7px}.bookNav button,.bar button{width:40px;height:40px}.bookNav .readLabel,.bookNav span{width:154px;font-size:12px}}
+@media(max-width:767px){
+ #offer{align-items:start;min-height:550px;--nav:50%}
+ #offer .wrap{padding:20px;width:100%;transform-origin:top center}
+ #offer .wrap p{margin:10px 0 14px;font-size:13px}
+ #offer .wrap h2{margin:10px 0;font-size:23px}
+ #offer .wrap .phone{display:none}
+ #offer .studio:before{background:linear-gradient(#fffaf2 0%,#fffaf2 36%,transparent 56%)}
+ #offer .readBook{inset:53% 0 12%}
+ #offer.exposed .readBook{top:18%}
+ #offer .bookNav{bottom:3%}
+ #offer .notes{top:9%}
+ .notes h3{font-size:21px}
+ .paperView>div{width:98vw}
+ .paperView.big>div{width:920px}
+ #reader .bookNav{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+}
+@media(max-height:570px){#offer{position:relative;top:0}}
+#offer .recipeName{display:none}
+@media(max-width:767px){
+ #offer .recipeName{display:block;position:absolute;bottom:18%;text-align:center;color:#ffdea3;font:500 14px Montserrat;width:100%;opacity:var(--open)}
+ #offer .studio canvas{mask-image:none}
+}
+@media(max-width:767px){.paperView.big>div{width:max(780px,calc((100dvh - 135px)*1.48))}}

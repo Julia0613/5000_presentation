@@ -175,7 +175,7 @@ if(!reduced){
  const rise=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
   if(isIntersecting){target.classList.remove('pending');rise.unobserve(target)}
  }),{rootMargin:'0px 0px 4% 0px'});
- all('section:not(#modes):not(#flat):not(#basket) h2,.triplet>div,.twins>.unit,.specgrid>div,.figures,.offer>.wrap').forEach((el,j)=>{
+ all('section:not(#offer):not(#modes):not(#flat):not(#basket) h2,.triplet>div,.twins>.unit,.specgrid>div,.figures').forEach((el,j)=>{
   if(el.getBoundingClientRect().top<innerHeight)return;
   el.classList.add('rise','pending');el.style.transitionDelay=(el.matches('h2')?0:[...el.parentElement.children].indexOf(el)*65)+'ms';rise.observe(el)
  });
@@ -4795,30 +4795,186 @@ requestAnimationFrame(animate)
  */
 
 {
- const gift=$('.giftStage'),cover=$('.folio'),leaves=all('.leaf'),nav=all('.leafNav button');
+ const track=$('.bookTrack'),scene=$('#offer'),canvas=$('.studio canvas'),ctx=canvas.getContext('2d'),reader=$('#reader'),paper=$('.paperView');
  const labels=['Листать книгу','Куриное филе с песто','Мясные маффины','Ленивая пахлава'];
- let spread=0,timer;
- function turn(step){
-  clearTimeout(timer);
-  spread=(spread+step+leaves.length)%leaves.length;
-  gift.classList.toggle('opened',spread>0);
-  leaves.forEach((leaf,j)=>{
-   const turned=j<spread;
-   leaf.style.setProperty('--z',(turned?j:leaves.length-j)+'px');
-   leaf.classList.toggle('turned',turned)
-  });
-  $('.leafNav span').textContent=labels[spread];
-  cover.setAttribute('aria-label',spread===0?'Открыть книгу рецептов':labels[spread]+(spread===3?'. Закрыть книгу':'. Следующий разворот'))
+ const pages=[52,53,110,111,146,147];
+ const notes=[['Ингредиенты','Точные пропорции для каждого блюда'],['Советы шеф-повара','Отожмите цукини, чтобы маффины сохранили форму'],['Время и температура','Настройки аэрогриля для каждого рецепта']];
+ const sheets=[0,26,55,73].map(id=>{const img=new Image();img.decoding='async';img.dataset.file='book'+id+'.jpg?v=75';return img});
+ let W,H,mobile,visible=false,raf=0,last=0,pose=0,target=0,stage=0,goal=0,from=0,into=0,begin=0,loaded=false,index=0,busy=false;
+ const start=()=>{if(!raf&&visible)raf=requestAnimationFrame(draw)};
+ const fade=(x,a,b)=>ease((x-a)/(b-a));
+ function size(){
+  W=scene.clientWidth;H=scene.clientHeight;mobile=innerWidth<768;
+  const dpi=Math.min(devicePixelRatio||1.5,2.4,2450/W);
+  canvas.width=W*dpi;canvas.height=H*dpi;ctx.setTransform(dpi,0,0,dpi,0,0);
+  track.style.height=!reduced&&H+$('header').offsetHeight+6<=innerHeight&&innerHeight>570?H+innerHeight*1.72+'px':'auto';
+  scrollBook();start()
  }
- turn(0);
- cover.onclick=nav[1].onclick=()=>turn(1);
- nav[0].onclick=()=>turn(-1);
- const appear=new IntersectionObserver(([entry])=>{
-  if(entry.isIntersecting){
-   if(gift.classList.contains('arrive'))return;
-   gift.classList.add('arrive');
-   if(!reduced&&!spread)timer=setTimeout(()=>turn(1),2550)
-  }else if(gift.classList.contains('arrive'))clearTimeout(timer)
- },{threshold:.42});
- appear.observe(gift);
+ function choose(k){
+  if(k===goal)return;
+  goal=k;
+  $('.readLabel').textContent=k?'Читать крупно':'Листать книгу';
+  $('.readBook').setAttribute('aria-label',k?'Читать крупно. '+labels[k]:'Открыть книгу');
+  const msg=notes[Math.max(0,k-1)];
+  $('.recipeName').textContent=k?labels[k]:'';
+  $('.notes .topic').textContent=msg[0];$('.notes h3').textContent=msg[1];
+  if(k&&!reduced)$('.notes').animate([{opacity:0,translate:'0 10px'},{opacity:1,translate:'0 0'}],{duration:480});
+  start()
+ }
+ function scrollBook(){
+  const span=track.offsetHeight-H;
+  if(span<2||reader.open)return;
+  const q=clamp((parseFloat(getComputedStyle(scene).top)-track.getBoundingClientRect().top)/span);
+  target=fade(q,.025,.244);
+  const next=q<.185?0:q<.493?1:q<.765?2:3;
+  if(stage!==next){stage=next;choose(next)}
+  if(goal)target=1;
+  start()
+ }
+ function go(k){
+  const n=(k+4)%4,span=track.offsetHeight-H;
+  if(span>2){
+   const y=scrollY+track.getBoundingClientRect().top-parseFloat(getComputedStyle(scene).top)+[0,.335,.61,.89][n]*span;
+   window.scrollTo({top:y,behavior:'instant'})
+  }
+  stage=n;target=n?1:0;choose(n)
+ }
+ const prev=$('#offer .prev'),next=$('#offer .next');
+ function arrow(step){
+  const shown=busy&&performance.now()-begin<620?from:into;
+  go(shown+step)
+ }
+ prev.onclick=()=>arrow(-1);next.onclick=()=>arrow(1);
+ function zoom(){
+  const big=paper.classList.toggle('big');
+  $('.zoomPage').setAttribute('aria-label',big?'Уменьшить страницу':'Увеличить страницу');
+  $('.zoomPage path').setAttribute('d','M15 15l6 6M7 10h6'+(big?'':'M10 7v6'));
+  paper.scrollTo({left:big?(index%2?0:paper.scrollWidth*.38):0,top:0,behavior:"instant"})
+ }
+ function read(i){
+  index=(i+6)%6;const id=Math.floor(index/2)+1;
+  paper.classList.toggle('right',index%2===1);
+  const img=paper.querySelector('img');img.src=sheets[id].src;img.alt='Книга рецептов DEMIAND, страница '+pages[index];
+  $('#reader .bookNav span').textContent='Страница '+pages[index];
+  if(paper.classList.contains('big'))zoom();
+  paper.scrollTo(0,0);
+  if(mobile)zoom();
+  if(!reduced)paper.firstElementChild.animate([{transform:'perspective(1400px) rotateY(-12deg)',opacity:.52},{transform:'perspective(1400px) rotateY(0)',opacity:1}],{duration:380})
+ }
+ function openBook(ev){
+  const seen=busy&&performance.now()-begin<620?from:into;
+  if(!seen){go(1);return}
+  reader.showModal();read((seen-1)*2+Number(!mobile&&ev.currentTarget===canvasButton&&ev.detail&&ev.clientX>scene.getBoundingClientRect().left+W/2))
+ }
+ const canvasButton=$('.readBook');
+ canvasButton.onclick=$('.readLabel').onclick=openBook;
+ $('#reader .prev').onclick=()=>read(index-1);$('#reader .next').onclick=()=>read(index+1);
+ $('.zoomPage').onclick=paper.onclick=zoom;
+ reader.onclose=()=>{const n=Math.floor(index/2)+1;busy=false;from=into=n;go(n);start()};$('.closeBook').onclick=()=>reader.close();
+ reader.onkeydown=ev=>{if(!paper.classList.contains('big')&&['ArrowLeft','ArrowRight'].includes(ev.key)){ev.preventDefault();read(index+(ev.key==='ArrowRight'?1:-1))}};
+ // Draw a flexible sheet. Integrate the tangent from the binding outwards,
+ // then project each strip with perspective and light the two faces separately.
+ function draw(now){
+  raf=0;if(!visible||reader.open)return;
+  if(now-last<30&&!busy&&goal===from&&pose===target&&!reduced){start();return}const dt=Math.min(64,now-last);last=now;
+  pose+=((goal?1:target)-pose)*(reduced?1:1-Math.exp(-dt/145));
+  if(Math.abs(pose-target)<.001)pose=target;
+  if(!busy&&goal!==from&&(from||pose>.5||!goal)){
+   into=goal;begin=now;busy=true
+  }
+  const t=busy?(reduced?1:clamp((now-begin)/1180)):1;
+  if(t===1){from=into;busy=false}
+  const move=ease(t),open=from?(into?1:1-move):(into?move:0);
+  const exposure=Math.max(pose,open);
+  scene.style.setProperty('--open',exposure);
+  scene.style.setProperty('--nav',(mobile?50:75-25*exposure)+'%');
+  scene.classList.toggle('exposed',goal>0);$('.offer .wrap').inert=exposure>.68;
+  ctx.clearRect(0,0,W,H);
+  const clock=reduced?0:now*.001;
+  const centerX=W*(mobile?.5:.747-.247*exposure);
+  const low=mobile?Math.max(.67*H,($('.offer .wrap').offsetHeight+H*.87)/2):.456*H;
+  const centerY=low+(.51*H-low)*exposure;
+  const closed=mobile?Math.max(92,Math.min(W*.78,(H*.866-$('.offer .wrap').offsetHeight)*1.25)):Math.min(W*.39,H*.81);
+  const spread=mobile?Math.min(.91*W,.72*H):Math.min(W*.452,H*.815);
+  const width=closed+(spread-closed)*exposure+Math.sin(Math.PI*exposure)*W*.085;
+  const height=width/1.4815;
+  const root=width*(open*(mobile?.5:0)-.5*(1-open));
+  const shine=Math.sin(move*Math.PI);
+  ctx.save();ctx.translate(centerX,centerY);
+  function gold(front){
+   ctx.save();ctx.globalCompositeOperation='lighter';
+   const radius=width*(.73+(mobile?0:.51)*open);
+   for(let j=0;j<4;j++){
+    const phase=clock*.56+j*1.7+move*3;
+    ctx.save();ctx.rotate(-.16+.092*j+.06*Math.sin(phase*.5));
+    const ry=height*(.55+.079*j);
+    ctx.scale(radius,ry);
+    const g=ctx.createLinearGradient(-1,0,1,0);
+    const spot=.5+.46*Math.cos(phase);
+    g.addColorStop(0,'#ffb03d05');g.addColorStop(spot*.95,'#ffac4450');g.addColorStop(spot,'#fff5b9');g.addColorStop(.05+spot*.95,'#ffaf4680');g.addColorStop(1,'#ffbc5008');
+    ctx.strokeStyle=g;ctx.lineWidth=(.84+shine*.72)/ry;
+    ctx.globalAlpha=front?(mobile?.88:.75)*(1-exposure*.52):.95;
+    ctx.shadowColor='#ffad39';ctx.shadowBlur=10;
+    ctx.beginPath();ctx.arc(0,0,1,front?0:Math.PI,front?Math.PI:Math.PI*2);ctx.stroke();
+    ctx.restore();
+    if(front){
+     const x=radius*Math.cos(phase),y=ry*Math.sin(phase),f=-.16+.092*j+.06*Math.sin(phase*.5);
+     ctx.save();ctx.rotate(f);ctx.translate(x,y);
+     const aura=ctx.createRadialGradient(0,0,0,0,0,17);
+     aura.addColorStop(0,'#fffcd7');aura.addColorStop(.14,'#ffc460aa');aura.addColorStop(1,'#ed830000');
+     ctx.fillStyle=aura;ctx.fillRect(-17,-17,34,34);ctx.restore()
+    }
+   }
+   ctx.restore()
+  }
+  gold(false);gold(true);
+  ctx.save();ctx.rotate((-.112+.016*Math.sin(clock))*(1-exposure));
+  ctx.translate(root,(1-exposure)*Math.sin(clock*.97)*4);
+  function side(id,left){
+   if(!id&&left||mobile&&!busy&&id&&!left)return;
+   const img=sheets[id],x=left?-width:0,y=-height/2;
+   if(!img.naturalWidth)return;
+   ctx.save();ctx.shadowColor='#140700bd';ctx.shadowBlur=22;ctx.shadowOffsetY=14;
+   ctx.fillStyle='#ffecc9';ctx.fillRect(x,y+3,width,height);ctx.shadowColor='transparent';
+   ctx.drawImage(img,left?0:img.width/2,0,img.width/2,img.height,x,y,width,height);
+   const sh=ctx.createLinearGradient(0,0,left?-width:width,0);
+   sh.addColorStop(0,'#1b08005e');sh.addColorStop(.046,'#89552115');sh.addColorStop(.12,'#ffffff0d');sh.addColorStop(1,'#45230705');
+   ctx.fillStyle=sh;ctx.fillRect(x,y,width,height);ctx.restore()
+  }
+  const forward=into>=from;
+  side(forward?from:into,true);side(forward?into:from,false);
+  if(busy){
+   const u=forward?move:1-move,steps=112;
+   let x=0,z=0;
+   const fold=ctx.createLinearGradient(-width,0,width,0);
+   const shadow=.5+.44*Math.cos(u*Math.PI);
+   fold.addColorStop(0,'#0000');fold.addColorStop(shadow,'rgba(49,22,4,'+.36*shine+')');fold.addColorStop(1,'#0000');
+   ctx.fillStyle=fold;ctx.fillRect(from&&into?-width:0,-height/2,from&&into?width*2:width,height);
+   for(let j=0;j<steps;j++){
+    const a=j/steps,angle=Math.PI*u+shine*(.98-1.96*a+.24*Math.cos(a*4+u*3));
+    const scale=1/(1-z*.235),px=x*scale,py=-height*scale/2-z*height*.11;
+    x+=Math.cos(angle)/steps;z+=Math.sin(angle)/steps;
+    const k=1/(1-z*.235),dx=width*(x*k-px);
+    if(Math.abs(dx)<.02)continue;
+    const back=dx<0,im=sheets[back?(forward?into:from):(forward?from:into)];
+    if(!im.naturalWidth)continue;
+    const sx=(back?1-a-1/steps:1+a)*im.width/2;
+    const left=width*px+Math.min(dx,0),sw=Math.abs(dx)+.85;
+    ctx.drawImage(im,sx,0,im.width/2/steps,im.height,left,py,sw,height*scale);
+    ctx.fillStyle='rgba(68,31,8,'+shine*(.04+.26*Math.sin(angle)**2)+')';
+    ctx.fillRect(left,py,sw,height*scale);
+    const gleam=shine*Math.exp(-((a-u)**2)*52);
+    if(gleam>.02){ctx.fillStyle='rgba(255,215,132,'+.45*gleam+')';ctx.fillRect(left,py,sw,height*scale)}
+   }
+  }
+  ctx.restore();ctx.restore();
+  if(!reduced||busy||goal!==from)start()
+ }
+ new IntersectionObserver(([entry])=>{
+  visible=entry.isIntersecting;
+  if(visible&&!loaded){loaded=true;sheets.forEach(img=>{img.onload=start;img.src=img.dataset.file})}
+  start()
+ },{rootMargin:'350px'}).observe(scene);
+ new ResizeObserver(size).observe(scene);
+ window.addEventListener('resize',size);window.addEventListener('scroll',scrollBook,{passive:true});size()
 }
