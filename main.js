@@ -148,6 +148,25 @@ function trace(node,fn){
  node.onlostpointercapture=()=>{id=null}
 }
 const journey=$('.journey'),hero=$('.hero');
+const heroChapters=[hero,...all('.mobileChapter')];
+const mobileJourney=matchMedia('(max-width: 760px)');
+let currentChapter=0,chapterBounds=[],journeyVisible=false;
+new IntersectionObserver(([entry])=>{journeyVisible=entry.isIntersecting}).observe(journey);
+function measureChapters(){
+ chapterBounds=heroChapters.map(chapter=>({
+  top:chapter.getBoundingClientRect().top+scrollY,
+  height:chapter.offsetHeight
+ }));
+}
+function chapterAtScroll(){
+ const readingLine=scrollY+innerHeight*.53;
+ let index=chapterBounds.findIndex(({top,height})=>readingLine<top+height);
+ if(index<0)index=chapterBounds.length-1;
+ const {top,height}=chapterBounds[index];
+ const part=clamp((readingLine-top)/height);
+ const progress=index===0?.37*ease((scrollY-Math.max(0,top-72))/(height*.57)):index===1?.37+.445*part:.815+.185*ease(part/.57);
+ return {index,progress}
+}
 const ease=q=>{q=clamp(q);return q*q*(3-2*q)};
 let journeyProgress=0,renderScene=null,scrollLength=0,scrollStart=0;
 hero.dataset.take='2';
@@ -157,7 +176,7 @@ const beat=(v,a,b)=>ease((v-a)/(b-a));
 const band=(v,a,b,c,d)=>beat(v,a,b)*(1-beat(v,c,d));
 let scriptState={};
 function direct(q){
- if(scriptState.position===q)return;
+ if(scriptState.position===q&&scriptState.chapter===currentChapter)return;
  const phone=innerWidth<=760;
  const focus=band(q,.09,.30,.425,.543);
  const zoom=band(q,.41,.545,.692,.815);
@@ -168,21 +187,26 @@ function direct(q){
  hero.style.setProperty('--shift',focus);
  hero.style.setProperty('--cover',Math.min(1,cross+focus*.36));
 
- copyLayers.forEach((node,k)=>{
+ if(!mobileJourney.matches)copyLayers.forEach((node,k)=>{
   node.style.opacity=fade[k];
   node.style.transform='translate3d('+((1-fade[k])*(k===1?38:-36))+'px,0,0)';
   const hidden=String(fade[k]<.025);
   if(node.getAttribute('aria-hidden')!==hidden)node.setAttribute('aria-hidden',hidden)
  });
  const show=phone?1-band(q,.41,.51,.71,.805):Math.max(enter,meal);
- cues.style.opacity=show;cues.inert=show<.4;
- scriptState={focus,cross,zoom,phone,position:q};
+  cues.style.opacity=mobileJourney.matches?1:show;cues.inert=!mobileJourney.matches&&show<.4;
+ const order=$('.heroOrder'),finishOrder=$('.heroFinish');
+ finishOrder.style.opacity=meal;finishOrder.inert=meal<.4;
+ order.style.opacity=mobileJourney.matches?1:enter;
+ order.inert=!mobileJourney.matches&&enter<.4;
+ scriptState={focus,cross,zoom,phone,position:q,chapter:currentChapter};
 }
 function setKitchen(p){
  journeyProgress=p;journey.style.setProperty('--scroll',p);renderScene?.(p)
 }
 function measureJourney(){
- journey.classList.toggle('live',!reduced&&!!renderScene&&innerHeight>440);
+ journey.classList.toggle('live',!mobileJourney.matches&&!reduced&&!!renderScene&&innerHeight>440);
+ if(mobileJourney.matches)measureChapters();
  scrollLength=journey.offsetHeight-hero.offsetHeight;
  hero.style.setProperty('--pin',Math.min($('header').offsetHeight,innerHeight-hero.offsetHeight)+'px');
  scrollStart=journey.getBoundingClientRect().top+scrollY-parseFloat(hero.style.getPropertyValue('--pin'));
@@ -191,8 +215,13 @@ function measureJourney(){
 let queued=false;
 function followPage(){
  queued=false;
- const p=scrollLength?clamp((scrollY-scrollStart)/scrollLength):0;
- if(p!==journeyProgress)setKitchen(p);
+ if(mobileJourney.matches&&chapterBounds.length){
+  const {index,progress}=chapterAtScroll();
+  if(index!==currentChapter||progress!==journeyProgress){currentChapter=index;setKitchen(progress)}
+ }else if(!mobileJourney.matches){
+  const p=scrollLength?clamp((scrollY-scrollStart)/scrollLength):0;
+  if(currentChapter!==0||p!==journeyProgress){currentChapter=0;setKitchen(p)}
+ }
  if(reduced)return;
  updateChapters();
  const view=innerHeight-$('header').offsetHeight;
@@ -207,6 +236,7 @@ function followPage(){
 }
 window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(followPage)}},{passive:true});
 window.addEventListener('load',measureJourney);
+new ResizeObserver(measureJourney).observe(journey);
 window.addEventListener('resize',measureJourney);
 if(!reduced){
  const rise=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
@@ -257,7 +287,7 @@ cuts.forEach((step,k)=>{
 // Keep the same interaction while the GLB loads and on devices without WebGL.
 const standby=$('.backup'),stageHost=$('.stage');
 stageHost.classList.add('standby');
-renderScene=p=>{direct(p);const file=p>.63?'blackopen-strip.svg':'negroni-start.webp';if(standby.getAttribute('src')!==file)standby.src=file};
+renderScene=p=>{direct(p);const file=!mobileJourney.matches&&p>.63?'blackopen-strip.svg':'negroni-start.webp';if(standby.getAttribute('src')!==file)standby.src=file};
 
 requestAnimationFrame(measureJourney);
 
@@ -305,7 +335,7 @@ for(const el of all('.angles')){
  el.onpointerup=e=>{if(Math.abs(e.clientX-start)>28)views.next(e.clientX<start?1:-1);start=undefined};el.onpointercancel=()=>start=undefined;
 }
 const motion={heat:.5,zone:0,light:.5,stamp:0,thermalVisible:false,lampVisible:false};
-const thermal=$('#thermal'),track=$('.thermalTrack'),zones=all('#thermal button');
+const thermal=$('#thermal'),zones=all('#thermal .choose button');
 const thermalTexts=[
  ['Два ТЭНа · 2 600 Вт','Подогрев сверху <br>и снизу','Пока картофель подрумянивается сверху, нижний ТЭН прогревает дно чаши.'],
  ['Верхний ТЭН · 1 800 Вт','Золотистая <br>корочка','Горячий воздух обтекает картофель и овощи. Края становятся хрустящими, а середина остаётся мягкой.'],
@@ -321,8 +351,8 @@ function setZone(k){
 }
 zones.forEach((b,k)=>b.onclick=()=>setZone(k));
 const sceneObserver=new IntersectionObserver(events=>events.forEach(entry=>{
- motion[entry.target.classList.contains('field3d')?'thermalVisible':'lampVisible']=entry.isIntersecting
-}));
+ motion[entry.target.classList.contains('field3d')?'thermalVisible':'lampVisible']=entry.intersectionRatio>.16
+}),{threshold:[0,.16,.17,1]});
 sceneObserver.observe(thermal.querySelector('.field3d'));sceneObserver.observe($('.product'));
 function pinScene(host,el){
  const gap=Math.max($('header').offsetHeight,(innerHeight-el.offsetHeight+$('header').offsetHeight)*.5);
@@ -336,15 +366,15 @@ function chapterProgress(host,el){
 const smart=$('#smart'),phoneTrack=document.createElement('div');
 phoneTrack.className='phoneTrack';smart.before(phoneTrack);phoneTrack.append(smart);
 function refreshScenes(){
- pinScene(track,thermal);
  if(innerWidth>760)pinScene(phoneTrack,smart);else phoneTrack.classList.remove('attached');
  if(!reduced)updateChapters()
 }
 let appScroll=-1;
 function updateChapters(){
- const q=motion.heat=chapterProgress(track,thermal);
- const chapter=q<.32?0:q<.64?1:q<.9?2:0;
- if(motion.chapter!==chapter){motion.chapter=chapter;setZone(chapter)}
+ if(motion.thermalVisible){
+  const box=thermal.getBoundingClientRect();
+  motion.heat=clamp((innerHeight-box.top)/(innerHeight+box.height));
+ }
  const box=$('.product').getBoundingClientRect();
  motion.light=clamp((innerHeight-box.top)/(innerHeight+box.height));
  const phone=chapterProgress(phoneTrack,smart);
@@ -355,7 +385,6 @@ function updateChapters(){
 
 }
 window.addEventListener('resize',refreshScenes);
-new ResizeObserver(refreshScenes).observe(thermal);
 new ResizeObserver(refreshScenes).observe(smart);
 requestAnimationFrame(refreshScenes);
 
@@ -4545,14 +4574,26 @@ const ledMaterial=l.children[19].material, normalGlow=ledMaterial.emissive.clone
 const mainCamera=new pe(26,1.21,.04,5);
 const thermalCanvas=$('.field3d canvas'),signalCanvas=$('.product canvas');
 const videoOut=[thermalCanvas,signalCanvas].map(canvas=>{
- if(compactDevice){canvas.width=605;canvas.height=500}
+ if(compactDevice){canvas.width=508;canvas.height=420}
  return canvas.getContext('2d')
 });
-const surfaceStyle=()=>{t.classList.remove('direct3d');t.removeAttribute('aria-hidden');r.append(t)};
+const mobileStages=[r,...all('.mobileVisual')];
+let lastChapter=-1;
+function surfaceStyle(host=r){
+ t.classList.remove('direct3d');t.removeAttribute('aria-hidden');host.append(t)
+}
+function showChapter(index){
+ const host=mobileStages[index];
+ if(t.parentElement!==host)surfaceStyle(host);
+ if(index!==lastChapter){
+  mobileStages.forEach((stage,k)=>stage.classList.toggle('showing',k===index));
+  lastChapter=index;layout=null;resize();qNow=journeyProgress;
+ }
+}
 function mountSurface(k){
  const host=videoOut[k].canvas.parentElement;
  if(t.parentElement===host)return;
- videoOut[k].clearRect(0,0,605,500);
+ videoOut[k].clearRect(0,0,videoOut[k].canvas.width,videoOut[k].canvas.height);
  t.classList.add('direct3d');t.setAttribute('aria-hidden','true');host.append(t)
 }
 const rig=new Ai();i.add(rig);
@@ -4659,10 +4700,10 @@ function buffer(width,height){
  if(t.width!==width||t.height!==height)n.setDrawingBufferSize(width,height,1);
 }
 function copyFrame(k){
- const directView=compactDevice&&innerWidth<=767&&!(motion.thermalVisible&&motion.lampVisible);
+ const directView=!(motion.thermalVisible&&motion.lampVisible);
  if(directView)mountSurface(k);
  else if(t.parentElement!==r)surfaceStyle();
- if(compactDevice)buffer(605,500);else buffer(847,700);
+ if(compactDevice)buffer(508,420);else buffer(726,600);
  n.render(i,mainCamera);
  if(directView)return;
  const ctx=videoOut[k],out=ctx.canvas;
@@ -4827,7 +4868,7 @@ let bootAt=-1,qNow=journeyProgress;
 let layout;
 let lastMotion=0,lastLight=-1,lastHue=-1,lastHeat=-1,lastZone=-1,settleHeat=0,settleLight=0;
 function R(movingView=false){
- if(t.parentElement!==r)surfaceStyle();
+ showChapter(mobileJourney.matches?currentChapter:0);
  const cap=compactDevice?1.58:movingView?1:1.55;
  const pixels=compactDevice?1150000:movingView?900000:1750000;
  const ratio=Math.min(cap,1840/layout.w,devicePixelRatio,Math.sqrt(pixels/(layout.w*layout.h)));
@@ -4848,10 +4889,10 @@ function R(movingView=false){
  const distance=(1.044+.222*opening+.105*focus+.055*cross+.095*intro)*(1-zoom)+.592*zoom;
  const center=(.102*opening+.035*focus)*(1-zoom)+.067*zoom;
  const {w,h,x,y,unit}=layout;
- const size=phone?1+.068*cross:1+.258*cross+.073*focus;
+ const size=phone?(currentChapter===2?.90:1)+.068*cross:1+.258*cross+.073*focus;
  const cx=phone?w/2:x+(.265*w-x)*focus+(w/2-x)*zoom-(x-w/2)*beat(q,.69,.78)*(1-beat(q,.78,.94))*(1-zoom);
- const cy=(y-(phone?.033*h*cross:0))*(1-zoom)+h*.50*zoom;
- const span=phone?Math.min(w*2.68,h*1.73):Math.min(w*.94,h*2.08);
+ const cy=(y-(phone?.033*h*cross:0))*(1-zoom)+(phone&&currentChapter===1?y:h*.50)*zoom;
+ const span=phone?Math.min(w*(currentChapter===1?2.16:2.68),h*1.73):Math.min(w*.94,h*2.08);
  const k=unit*size*(1-zoom)+span*.592/654*zoom;
  const slide=zoom*(phone?Math.max(0,.15-.137*w/span)*(2*beat(q,.568,.697)-1):0)-.001*zoom;
  s.setViewOffset(1210,1000,605-cx/k,500-cy/k,w/k,h/k);
@@ -4867,25 +4908,30 @@ function R(movingView=false){
 }
 function frame(q){T=true}
 function resize(){
- const w=hero.clientWidth,h=hero.clientHeight;
- if(layout&&layout.w===w&&layout.h===h&&layout.x===r.offsetLeft+r.clientWidth/2&&layout.y===r.offsetTop+r.clientHeight/2&&layout.unit===r.clientHeight/1000)return;
- layout={w,h,x:r.offsetLeft+r.clientWidth/2,y:r.offsetTop+r.clientHeight/2,unit:r.clientHeight/1000};
- Object.assign(t.style,{left:-r.offsetLeft+'px',top:-r.offsetTop+'px',width:w+'px',height:h+'px'});
+ const section=heroChapters[mobileJourney.matches?Math.max(0,lastChapter):0];
+ const host=mobileStages[mobileJourney.matches?Math.max(0,lastChapter):0];
+ const w=section.clientWidth,h=section.clientHeight;
+ const x=host.offsetLeft+host.clientWidth/2,y=host.offsetTop+host.clientHeight/2,unit=host.clientHeight/1000;
+ if(layout&&layout.w===w&&layout.h===h&&layout.x===x&&layout.y===y&&layout.unit===unit)return;
+ layout={w,h,x,y,unit};
+ Object.assign(t.style,{left:-host.offsetLeft+'px',top:-host.offsetTop+'px',width:w+'px',height:h+'px'});
+ host.style.setProperty('--scene-top',host.offsetTop+'px');
  T=true;scriptState.position=-1;
 }
-resize();qNow=journeyProgress;R(!e);r.classList.add('ready');renderScene=frame;measureJourney();new ResizeObserver(resize).observe(r);new ResizeObserver(resize).observe(hero);
+resize();qNow=journeyProgress;R(!e);r.classList.add('ready');renderScene=frame;measureJourney();new ResizeObserver(resize).observe(r);const sceneSize=new ResizeObserver(resize);heroChapters.forEach(section=>sceneSize.observe(section));
 let wasMoving=false,previousDual=false;
 function animate(time){
  requestAnimationFrame(animate);
- if(document.hidden||time-I<15||(!r.inView&&!motion.thermalVisible&&!motion.lampVisible)||$('#model').open)return;
+ const heroVisible=mobileJourney.matches?journeyVisible:r.inView;
+ if(document.hidden||time-I<15||(!heroVisible&&!motion.thermalVisible&&!motion.lampVisible)||$('#model').open)return;
  const dt=Math.min(60,time-I);I=time;
  if(!e&&!M)elapsed+=dt;
  heat.time.value=elapsed*.001;
  const rate=e?1:1-Math.exp(-dt/115);
  qNow+=(journeyProgress-qNow)*rate;if(Math.abs(journeyProgress-qNow)<.00015)qNow=journeyProgress;
  
- if(r.inView){
-  const changing=T||lastScene!==0||scriptState.position!==qNow||(!e&&elapsed<1550);
+ if(heroVisible){
+  const changing=lastChapter!==currentChapter||T||lastScene!==0||scriptState.position!==qNow||(!e&&elapsed<1550);
   if(changing)lastMotion=time;
   const movingView=!e&&time-lastMotion<160;
   const activePanel=bootAt>=0&&qNow>=.49&&controls.value<2;
@@ -4894,7 +4940,7 @@ function animate(time){
    R(movingView);motion.stamp=time;wasMoving=movingView;
   }
  }else if(motion.thermalVisible||motion.lampVisible){
-  if(time-motion.stamp<(compactDevice?15:31))return;
+  if(time-motion.stamp<(motion.thermalVisible?32:25))return;
   const dual=motion.thermalVisible&&motion.lampVisible;
   if(dual!==previousDual){lastHeat=lastLight=-1;previousDual=dual}
 
@@ -4902,7 +4948,7 @@ function animate(time){
    if(lastHeat!==motion.heat||lastZone!==motion.zone||Math.abs(orbit-spinTarget)>.0005){
     lastHeat=motion.heat;lastZone=motion.zone;settleHeat=time+1300;
    }
-   if(time<settleHeat||(!e&&time-motion.stamp>=40)||lastScene!==1&&!motion.lampVisible){thermalFrame(heat.time.value);motion.stamp=time}
+   if(time<settleHeat||(!e&&time-motion.stamp>=55)||lastScene!==1&&!motion.lampVisible){thermalFrame(heat.time.value);motion.stamp=time}
   }else lastHeat=-1;
   if(motion.lampVisible){
    if(lastLight!==motion.light||lastHue!==current){

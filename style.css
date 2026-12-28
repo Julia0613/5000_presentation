@@ -440,3 +440,89 @@ body:has(#reader[open]){overflow:hidden}
  .journey .hero .insideStory::before{content:"";position:absolute;inset:-12px -64px -46px;z-index:-1;background:linear-gradient(#fffaf3 0%,#fffaf3 calc(100% - 44px),transparent);pointer-events:none}
  .field3d .direct3d,.product .direct3d{position:absolute!important;left:0!important;top:50%!important;transform:translateY(-50%);width:100%!important;height:auto!important;pointer-events:none}
 }
+
+/* Preorder buttons use one gold treatment across the product story. */
+.goldOrder{
+ display:inline-flex;align-items:center;justify-content:center;gap:12px;
+ min-height:50px;padding:12px 21px;border-radius:13px;
+ background:linear-gradient(112deg,#fff1ca 0%,#f2cd88 53%,#e0ad5b 100%);
+ color:#25180c;font:600 clamp(13px,1.08vw,16px)/1.25 Montserrat,sans-serif;
+ box-shadow:0 6px 21px #bb7c2d32,inset 0 1px 0 #fff8df;
+ transition:box-shadow .2s,transform .2s;
+}
+.goldOrder:hover{box-shadow:0 8px 26px #bb7c2d57,inset 0 1px 0 #fff8df;transform:translateY(-1px)}
+.goldOrder:focus-visible{outline:2px solid #ad741f;outline-offset:3px}
+.goldOrder span{font-size:1.28em;line-height:1;font-family:Montserrat,sans-serif}
+.orderRibbon{
+ display:flex;align-items:center;justify-content:space-between;gap:18px;
+ margin:var(--gap) 0;padding:19px clamp(20px,4vw,62px);border-radius:18px;
+ background:radial-gradient(ellipse at 86% 38%,#583619,#231912 58%,#171310);
+ border:1px solid #493320;color:#fff4dc;
+}
+.orderRibbon p{font:500 clamp(15px,1.45vw,22px)/1.35 Unbounded,sans-serif;margin:0 0 5px}
+.orderRibbon small{display:block;color:#ecd9bf;font:500 clamp(12px,1vw,15px)/1.45 Montserrat,sans-serif}
+.orderRibbon button{flex:none}
+.journey .hero .heroOrder{position:absolute;top:clamp(20px,5vh,55px);left:73%;transform:translateX(-50%);z-index:4;white-space:nowrap}
+.hero .actions .red{display:none}
+.hero .actions .secondary{pointer-events:auto}
+.mobileChapter{display:none}
+#thermal .thermalOrder{display:flex;margin-top:18px;color:#25180c}
+#thermal .thermalOrder:hover{color:#25180c}
+#thermal{min-height:0}
+#thermal .field3d,#thermal .field3d canvas{touch-action:pan-y}
+.field3d .direct3d,.product .direct3d{
+ position:absolute!important;left:0!important;top:50%!important;transform:translateY(-50%);
+ width:100%!important;height:auto!important;pointer-events:none
+}
+@media(min-width:761px){
+ .hero .actions .red.heroFinish{display:inline-flex}
+}
+@media(max-width:760px){
+ .journey.live:after{display:none}
+ .journey .hero{position:relative;top:auto;min-height:0;grid-template-rows:auto auto auto auto;gap:12px;padding:22px 18px 18px}
+ .journey .hero .name{display:block;grid-area:1/1;opacity:1!important;transform:none!important;visibility:visible}
+ .journey .hero :is(.insideStory,.panelStory),.journey .hero .backlight{display:none}
+ .journey .hero .heroOrder{
+  position:relative;grid-area:2/1;left:auto;top:auto;transform:none;
+  width:max-content;max-width:100%;margin:1px auto
+ }
+ .journey .hero .stage{grid-area:3/1;width:100%;max-width:440px;align-self:center;margin:0 auto!important}
+ .journey .hero .stage.ready:not(.showing) .backup{display:block}
+ .journey .hero .actions{grid-area:4/1;margin:0 auto;justify-content:center}
+ .journey .hero .actions .secondary{width:auto;min-height:42px}
+ .mobileChapter{
+  position:relative;isolation:isolate;display:grid;grid-template-columns:100%;gap:8px;
+  min-height:0;overflow:hidden;padding:24px 18px 12px;margin:var(--gap) 0 0;
+  background:#fffaf3;
+ }
+ .mobileChapter .chapterCopy{position:relative;z-index:2;align-self:start}
+ .mobileChapter .chapterCopy h2{margin:8px 0 10px}
+ .mobileChapter .chapterCopy p{margin:0;color:#342b25}
+ .mobileVisual{position:relative;aspect-ratio:1.21;min-height:190px}
+ .mobileVisual canvas,.mobileVisual img{position:absolute;max-width:none;max-height:none;pointer-events:none}
+ .mobileVisual img{object-fit:contain;inset:auto 0 0;width:100%;height:100%}
+ .mobileVisual.showing img{visibility:hidden}
+ .controlChapter{color:#fffaf0;background:radial-gradient(ellipse at 52% 74%,#65401f,#2a1c13 53%,#15110f)}
+ .controlChapter .tag{color:#ffd593}
+ .controlChapter .chapterCopy p{color:#f3e5d6}
+ .mealChapter:before{
+  content:"";position:absolute;inset:30% 0 0;z-index:-1;
+  background:linear-gradient(#fffaf3,transparent 58%,#fffaf396),url(kitchen.webp) center 60%/cover
+ }
+ .orderRibbon{flex-direction:column;align-items:flex-start;gap:12px;padding:17px 18px}
+ .orderRibbon button{align-self:stretch}
+ .journey .hero h1{font-size:clamp(28px,8.5vw,39px)}
+ main :is(section,.mobileChapter) h2{
+  font-size:clamp(23px,6.65vw,31px);line-height:1.15;letter-spacing:-.043em
+ }
+ main .wrap p,.chapterCopy p,.hero .name p,
+ #thermal p,.triplet p,.compare3 p{font-size:clamp(14px,3.8vw,16px);line-height:1.49}
+ #thermal p{min-height:0}
+ #thermal .thermalOrder{width:100%;margin-top:13px;font-size:13px}
+}
+.orderRibbon p{color:#fff4dc}
+@media(max-width:760px){
+ .mobileChapter .chapterCopy{padding-bottom:3px}
+ .mobileVisual canvas{clip-path:inset(var(--scene-top,0px) 0 0)}
+ .mealChapter:before{inset:33% 0 0;background:linear-gradient(#fffaf3 0%,#fffaf3 18%,transparent 57%,#fffaf396),url(kitchen.webp) center 60%/cover}
+}
