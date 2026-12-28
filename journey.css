@@ -1,0 +1,335 @@
+/* Type scale from the thermoprobe section. */
+:root {
+ --story-heading: var(--h);
+ --story-copy: var(--l);
+ --story-height: calc(100svh - var(--header-height));
+ --story-width: min(100% - 2 * var(--gutter), 1344px);
+}
+@media (max-width:760px) {
+ :root {
+  --story-heading: clamp(23px, 6.65vw, 31px);
+  --story-copy: clamp(14px, 3.8vw, 16px);
+ }
+}
+@media (min-width:761px) and (max-width:767px) {
+ :root { --story-copy: 14px; }
+}
+main h2, dialog h2, #thermal h2, #offer .wrap h2 {
+ font-size: var(--story-heading) !important;
+ line-height: 1.18;
+}
+body, body :is(p, small, button, a, dt, dd, label, input, select, textarea, .tag, .caption, .instruction, .bottom, .bookNav span) {
+ font-size: max(var(--story-copy), 1em);
+}
+main :is(p, small, .tag, .caption, dt, dd), #offer .wrap p, #thermal p,
+body :is(button, input:not([type="range"]), select, label, nav a, footer a, .bookNav span, .readLabel, .bookNav .readLabel, .instruction, .bottom) {
+ font-size: var(--story-copy) !important;
+}
+main h3, dialog h3 {
+ font-size: max(var(--story-copy), .62 * var(--story-heading)) !important;
+}
+main p { line-height: 1.5; }
+header .order { min-height: 42px; }
+nav { gap: clamp(10px,1.35vw,25px); }
+.figures { align-items: stretch; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.figures > div { min-width: 0; }
+#thermal p { min-height: 0; }
+#thermal .choose { margin-block: 20px 10px; }
+#thermal .choose button { padding-inline: clamp(10px,1.4vw,20px); }
+#thermal .thermalOrder { min-height: 48px; }
+.tasting .grid > div { min-width: 0; }
+
+.journey {
+ position: relative; isolation: isolate;
+ width: 100vw; margin: 0 0 calc(var(--gap) * 2) calc(50% - 50vw);
+ background: #fcf6eb;
+ overflow: clip;
+}
+.journey .journeyScene {
+ display: block; position: sticky; inset: var(--header-height) 0 auto;
+ z-index: 0; pointer-events: none;
+ height: var(--story-height); min-height: 0;
+ padding: 0; margin: 0 0 calc(-1 * var(--story-height)); border-radius: 0;
+ background: #fcf6eb; overflow: hidden;
+}
+.journey .journeyScene .kitchen {
+ inset: 0; background-position: center 63%; mask-image: none;
+ transform: scale(calc(1 + .055 * var(--cover))) translateX(calc(-2.2% * var(--shift)));
+}
+.journey .journeyScene::before {
+ z-index: -2; opacity: 1;
+ background: linear-gradient(90deg, #fcf7ed 0%, #fcf7edf7 27%, #fcf7eddd 37%, #fcf7ed59 53%, transparent 69%);
+}
+.journey .journeyScene::after { display: none; }
+.journey .journeyScene .backlight {
+ display: block; z-index: -1;
+ background: radial-gradient(ellipse at 38% 58%, #80502c 0%, #36251c 33%, #161211 72%);
+}
+.journey .journeyScene .stage {
+ --scene-width: min(51vw, 91svh, 790px);
+ position: absolute; width: var(--scene-width); max-width: none; top: 50%;
+ right: max(3.2vw, calc((100vw - 1440px) / 2));
+ margin: calc(-.414 * var(--scene-width)) 0 0 !important;
+ transform: none !important;
+}
+.journey .journeyScene canvas { touch-action: auto; clip-path: none; }
+
+.journey .storyChapter {
+ position: relative; z-index: 1; background: transparent; border-radius: 0;
+ padding: 0; margin: 0; min-height: var(--story-height);
+ display: grid; align-items: center;
+}
+.storyInner {
+ width: var(--story-width); min-width: 0; margin: 0 auto;
+ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+ align-items: center; gap: clamp(30px,5vw,100px);
+}
+.storyChapter .chapterCopy {
+ position: relative; z-index: 1; min-width: 0; padding-block: 36px;
+ max-width: 545px;
+}
+.chapterCopy h2 { margin: 12px 0 16px; }
+.chapterCopy h1 {
+ font-size: clamp(33px,4.88vw,74px);
+ margin: 0 0 22px;
+}
+.chapterCopy h1 span {
+ font-size: var(--story-heading);
+ margin-bottom: 8px;
+}
+.storyIntro p strong { display: inline-block; }
+.storyActions {
+ display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 24px;
+}
+.storyActions .secondary {
+ min-height: 52px; height: auto; padding: 12px 17px;
+ background: #fffdfa; border: 1px solid #6f472424; color: #281e18;
+}
+.storyActions .secondary:hover { background: #fff; border-color: #89521b69; }
+.storyControl .chapterCopy { grid-column: 2; grid-row: 1; justify-self: center; }
+.storyControl .storyVisual { grid-column: 1; grid-row: 1; }
+.storyControl .chapterCopy p { color: #fff5e8; }
+.storyControl .tag { color: #ffce8b; }
+.storyControl h2 { color: #fffaf3; }
+.storyDetail .storyInner { grid-template-columns: minmax(0,1fr); }
+.storyVisual { width: 100%; aspect-ratio: 1.21; position: relative; }
+.storyVisual img {
+ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+ pointer-events: none; mix-blend-mode: normal;
+}
+.storyDetail .storyVisual { max-height: 72svh; }
+.journey.hasScene .storyVisual { visibility: hidden; }
+.journey.hasScene .storyInner { pointer-events: none; }
+.journey .chapterCopy :is(a, button, p, h1, h2) { pointer-events: auto; }
+
+.goldOrder {
+ position: relative; isolation: isolate; overflow: hidden;
+ border: 1px solid #b47932; border-radius: 14px; min-height: 55px;
+ padding: 13px 22px; background: linear-gradient(115deg,#fff1bc,#efc475 54%,#e0a856);
+ color: #271609; font-weight: 600; line-height: 1.3;
+}
+.storyActions .heroOrder {
+ min-height: 59px; padding-inline: clamp(17px,2vw,29px);
+ font-size: max(var(--story-copy), 18px) !important;
+ box-shadow: 0 10px 24px #a662294a, inset 0 1px 0 #fff8df;
+}
+.goldOrder span { transition: transform .24s; }
+.goldOrder:hover span { transform: translateX(4px); }
+.goldOrder::after {
+ content: ''; position: absolute; inset: -55% -60%;
+ z-index: -1; pointer-events: none;
+ background: linear-gradient(110deg, transparent 40%,#fff8ddab 50%,transparent 60%);
+ transform: translateX(-58%);
+}
+.goldOrder:is(:hover, :focus-visible)::after, .inView .goldOrder::after {
+ animation: goldReflection .95s .06s ease-out both;
+}
+@keyframes goldReflection { to { transform: translateX(58%); } }
+
+.orderRibbon {
+ min-height: 120px; position: relative; isolation: isolate;
+ overflow: hidden; border: 1px solid #c98637;
+ padding: clamp(18px,2.4vw,34px) clamp(20px,3.8vw,55px);
+ margin-block: clamp(14px,2vw,28px);
+ border-radius: 20px;
+ background: linear-gradient(108deg,#fffaf0 0%,#ffe8b9 48%,#ebb461 100%);
+ color: #301b0c;
+ box-shadow: inset 0 1px 0 #fff,0 8px 26px #a969201a;
+}
+.orderRibbon::before {
+ content: ''; pointer-events: none; position: absolute; z-index: -1;
+ width: 940px; height: 220px; top: -60px; right: -210px;
+ border: 1px solid #fff9db; border-radius: 50%;
+ box-shadow: 0 0 10px #fff3bb, 0 7px 0 -3px #fff0c467,0 -9px 0 -3px #fff0c467;
+ transform: rotate(-18deg) translateX(10%);
+}
+.orderRibbon.inView::before { animation: ribbonSweep 1.25s cubic-bezier(.16,1,.3,1) both; }
+@keyframes ribbonSweep {
+ from { opacity: .35; transform: rotate(-8deg) translateX(25%); }
+ to { opacity: 1; transform: rotate(-18deg) translateX(10%); }
+}
+.orderRibbon p {
+ color: #321806; font-weight: 500;
+ font-size: max(var(--story-copy), .67 * var(--story-heading)) !important;
+}
+.orderRibbon small { color: #492d19; max-width: 56ch; }
+.orderRibbon .goldOrder {
+ color: #fff; background: #c9000c; border-color: #ab0009; box-shadow: 0 6px 16px #750f1336;
+}
+.orderRibbon .goldOrder:hover { background: #aa0009; }
+
+#modes {
+ background: linear-gradient(145deg, #fffcf6, #fff 61%);
+ padding-block: clamp(28px,4vw,64px);
+ margin-bottom: clamp(12px,2vw,28px);
+}
+.crustIntro .lead { max-width: 58ch; }
+.compare3 {
+ gap: clamp(10px,1.6vw,22px); align-items: stretch;
+ margin-top: 22px;
+}
+.compare3 article {
+ --crust-accent: #ae4c25;
+ --crust-light: #fbebdf;
+ display: grid; grid-template-rows: auto 1fr; align-items: stretch;
+ min-height: 0; padding: 0;
+ border: 1px solid #46311c12; overflow: hidden; border-radius: 17px;
+ background: linear-gradient(var(--crust-light), #fff 90%);
+ box-shadow: 0 6px 24px #4f321410;
+ transition: box-shadow .22s,transform .22s;
+}
+.compare3 .crustMixed { --crust-accent: #8d5214; --crust-light: #fff1d7; }
+.compare3 .crustSteam { --crust-accent: #326056; --crust-light: #e7f2eb; }
+.compare3 article > button { border-radius: 0; align-self: start; }
+.compare3 canvas { aspect-ratio: 16/9; background-size: 100% 300%; }
+.compare3 article > div { padding: clamp(14px,1.45vw,22px); border-top: 3px solid var(--crust-accent); }
+.compare3 small { color: var(--crust-accent); }
+.compare3 h3 { margin: 6px 0 8px; }
+.compare3 p { line-height: 1.46; }
+.compare3 button span {
+ width: 38px; height: 38px; bottom: 10px; right: 10px;
+ background: #1b150fd9; box-shadow: 0 0 0 1px #fff6;
+}
+.compare3 button:focus-visible { outline-offset: -4px; z-index: 1; }
+@media (hover:hover) {
+ .compare3 article:hover { transform: translateY(-4px); box-shadow: 0 15px 32px #4d301920; }
+}
+@media(max-width:980px) {
+ .figures { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .storyActions { gap: 8px; }
+ .storyActions .secondary { min-height: 48px; }
+}
+@media(max-width:767px) {
+ .journey .journeyScene .stage {
+  --scene-width: min(91vw, 50svh, 520px);
+  top: 69%; right: calc((100% - var(--scene-width)) / 2);
+ }
+ .journey .journeyScene .kitchen { background-position: 76% 57%; }
+ .journey .journeyScene::before {
+  background: linear-gradient(#fcf7ed 0% 40%,#fcf7edef 45%,#fcf7ed75 56%,transparent 71%);
+ }
+ .journey .journeyScene .backlight {
+  background: radial-gradient(ellipse at 50% 63%,#82522f,#39251a 39%,#151211 76%);
+ }
+ .journey .storyChapter { align-items: stretch; }
+ .storyInner {
+  width: min(100% - 2 * clamp(18px,5vw,32px), 540px);
+  grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr; gap: 0;
+ }
+ .storyChapter .chapterCopy {
+  grid-column: 1; grid-row: 1; justify-self: stretch;
+  padding: clamp(26px,5.5svh,48px) 0 0;
+ }
+ .storyControl .storyVisual { grid-column: 1; grid-row: 2; }
+ .storyVisual { align-self: center; }
+ .storyIntro h1 { font-size: clamp(32px,9vw,54px); margin-bottom: 12px; }
+ .storyActions { margin-top: 15px; }
+ .storyActions .heroOrder { min-height: 51px; padding-inline: 16px; font-size: max(var(--story-copy),16px) !important; }
+ .storyActions .secondary { padding-inline: 13px; }
+ .storyDetail .storyInner { grid-template-rows: 1fr; }
+ .orderRibbon { align-items: stretch; min-height: 0; }
+ .orderRibbon::before { right: -460px; top: -38px; }
+ .compare3 article { grid-template-columns: 1fr; gap: 0; }
+ .compare3 article > div { padding: 13px 15px 16px; }
+ .switches { flex-wrap: wrap; }
+}
+@media(max-width:388px) {
+ .storyActions > :is(button,a) { width: 100%; }
+ .order { padding-inline: 9px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .journey .journeyScene { position: relative; height: 0; margin: 0; }
+ .journey .storyChapter { min-height: 0; padding-block: 36px; }
+ .storyIntro,.storyMeal { background: #fcf6eb !important; }
+ .storyControl,.storyDetail { background: #231912 !important; }
+}
+
+#detail > div:first-child button, .exit, .bookNav button {
+ font-size: max(var(--story-copy), 23px) !important;
+}
+@media (max-width:767px) {
+ .journey .journeyScene .stage { top: 74%; }
+ .journey .journeyScene::before {
+  background: linear-gradient(#fcf7ed 0% 50%,#fcf7edeb 54%,#fcf7ed8a 64%,transparent 77%);
+ }
+ .storyIntro .storyActions { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: stretch; }
+ .storyIntro .storyActions .secondary {
+  width: 100%; padding-inline: 8px; text-align: center;
+  white-space: normal; line-height: 1.2;
+ }
+ .storyIntro .storyActions .heroOrder { width: auto; }
+}
+@media (max-width:350px) {
+ .storyIntro .storyActions { grid-template-columns: 1fr; }
+ .storyIntro .storyActions .secondary { width: fit-content; min-height: 38px; }
+ .journey .storyIntro { min-height: max(var(--story-height), 650px); }
+}
+
+.compare3 .crustSteam:last-child {
+ background: linear-gradient(var(--crust-light), #fff 90%);
+}
+header .wrap { gap: 20px; }
+@media (min-width:761px) and (max-width:1199px) {
+ :root { --story-heading: clamp(29px, 2.67vw, 32px); }
+}
+@media (min-width:981px) and (max-width:1170px) {
+ nav { justify-content: center; flex-wrap: wrap; gap: 3px 16px; }
+}
+@media (max-width:767px) {
+ header .wrap { gap: 10px; }
+ .storyIntro .storyActions .heroOrder { padding-inline: 14px; }
+}
+
+/* Only the camera stays in view. Its containing grid releases it at the last scene. */
+.journey { display:grid; grid-template-columns:minmax(0,1fr); }
+.journey .journeyScene,.storyPages { grid-area:1/1; }
+.journey .journeyScene { align-self:start; margin:0; }
+.storyPages { position:relative; z-index:1; }
+.storyActions .goldOrder,.storyIntro .storyActions .heroOrder {
+ width:fit-content; min-height:46px; padding:11px 16px; gap:9px;
+ font-size:var(--story-copy)!important;
+}
+.storyIntro .storyActions { display:flex; }
+#modes { background:#211814; color:#fff9ed; padding:clamp(20px,4vw,60px); }
+#modes .crustIntro h2 { margin:0; }
+#modes .lead { color:#e7d8c8; max-width:55ch; margin:12px 0 24px; }
+.crustPicker { display:flex; gap:4px; width:fit-content; max-width:100%; padding:5px; background:#392c25; border-radius:17px; }
+.crustPicker button { padding:11px 17px; border-radius:12px; color:#fff4e6; line-height:1.2; }
+.crustPicker [aria-pressed=true] { background:#ffdfaa; color:#36200e; }
+#modes .compare3 { display:block; margin-top:16px; }
+#modes .compare3 article { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(0,1fr); grid-template-rows:auto; align-items:center; gap:0; border:0; background:#30241d; box-shadow:none; transform:none; }
+#modes .compare3 article[hidden] { display:none; }
+#modes .compare3 article>div { border:0; padding:clamp(18px,3vw,44px); }
+#modes .compare3 small { color:#ffcc87; }
+#modes .compare3 h3 { margin:10px 0; font-size:var(--story-heading)!important; }
+#modes .compare3 p { color:#f1e4d7; }
+@media(max-width:767px){
+ .storyIntro .storyActions .heroOrder,.storyMeal .storyActions .goldOrder { min-height:44px; padding:10px 14px; }
+ .journey .journeyScene .stage { --scene-width:min(86vw,45svh,510px); top:76%; }
+ .storyChapter .chapterCopy { padding-top:clamp(17px,3.8svh,32px); }
+ .crustPicker { width:100%; }
+ .crustPicker button { flex:1; min-width:0; padding:10px 3px; }
+ #modes .compare3 article { grid-template-columns:1fr; }
+ #modes .compare3 article>div { min-height:9.2em; padding:16px; }
+ #modes .compare3 h3 { margin:5px 0; }
+}
