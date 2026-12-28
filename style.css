@@ -306,12 +306,12 @@ html:has(#detail[open]){overflow:hidden}
 .hero{--shift:0;--story:0;--cover:0}
 .journey .hero .stage{max-width:min(100%,75svh);pointer-events:none;will-change:transform}
 .hero .stage canvas{width:172%;top:-21%;left:-36%;cursor:auto;pointer-events:none}
-.hero .stage:not(.ready):not(.still) .backup{display:none}
+
 .hero .stage:not(.ready):not(.still){mix-blend-mode:normal}
 .dawn{position:absolute;inset:30% 3% auto;height:16%;border-radius:50%;border-bottom:3px solid #fff9cb;filter:drop-shadow(0 2px 6px #ffab3d);animation:ignite 1.65s both infinite}
 @keyframes ignite{from{clip-path:inset(0 100% 0 0);opacity:0}50%{opacity:1}to{clip-path:inset(0 0 0 0);opacity:0}}
 .ready .dawn,.still .dawn{display:none}
-.hero .stage.ready canvas{animation:resolve .48s both}
+
 @keyframes resolve{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:blur(0)}}
 .journey .hero .kitchen{transform:scale(calc(1 + .105 * var(--cover))) translateX(calc(-2.2% * var(--shift)));transform-origin:center}
 .journey .hero:before{opacity:calc(1 - var(--shift));pointer-events:none}
@@ -429,9 +429,8 @@ body:has(#reader[open]){overflow:hidden}
 
 .paperView>button{display:block;border-radius:0;padding:0;background:white;cursor:pointer}
 
-@media(max-width:767px){
- .journey .hero .stage:not(.ready) .backup{display:block;mix-blend-mode:normal;filter:brightness(1.45)}
- .journey .hero .stage:not(.ready){mix-blend-mode:multiply}
- .hero .stage:not(.ready) .dawn{display:none}
- .journey .hero .stage.ready canvas{animation:none}
-}
+
+.journey .hero .stage:not(.ready){mix-blend-mode:normal;transform:none!important}
+.journey .hero .stage:not(.ready) .backup{display:block;mix-blend-mode:normal;mask-image:none;filter:none}
+.journey .hero .stage:not(.ready) .backup[src="blackopen-strip.svg"]{mix-blend-mode:multiply}
+.journey .hero .stage.ready canvas{animation:none}
