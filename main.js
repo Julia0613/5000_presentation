@@ -40,7 +40,7 @@ enableVideos();
 const active=v=>v.inView&&!v.hold&&!document.hidden;
 // If autoplay is blocked, advance the muted videos via seeks.
 function useFrames(v){
- if(v.fallback||!active(v))return;
+ if(v.closest('.cutaway')||v.fallback||!active(v))return;
  v.fallback=setInterval(()=>{
   if(!v.paused){clearInterval(v.fallback);v.fallback=null;return}
   if(active(v)&&!v.seeking&&v.readyState>=1&&v.duration)v.currentTime=(v.currentTime+.1)%v.duration
@@ -61,13 +61,21 @@ function play(v){
  if(v.paused)v.play().catch(err=>{if(err.name!=='AbortError'&&v.paused)useFrames(v)});
 }
 videos.forEach(v=>{
- v.defaultMuted=v.muted=v.playsInline=v.autoplay=true;
+ v.defaultMuted=v.muted=v.playsInline=true;v.autoplay=false;
  v.controls=false;v.disablePictureInPicture=true;
  v.addEventListener('canplay',()=>{if(active(v)&&v.paused&&!v.frames)play(v)});
  v.addEventListener('pause',()=>{if(!v.frames&&active(v)&&v.paused)play(v)});
  v.addEventListener('error',()=>useFrames(v));
 });
 const probe=$('.cutaway video'),scrub=$('#scrub');
+// Let the device composite the movie directly. Keep the poster until a frame is available.
+const revealProbe=()=>probe.parentElement.classList.add('playing');
+probe.addEventListener('playing',revealProbe);
+probe.addEventListener('pause',()=>{if(!probe.hold&&!probe.inView)probe.parentElement.classList.remove('playing')});
+probe.addEventListener('seeked',revealProbe);
+function resumeProbe(){if(active(probe)&&probe.paused&&probe.src)play(probe)}
+document.addEventListener('touchend',resumeProbe,{passive:true});
+document.addEventListener('click',resumeProbe);
 const startTemp=Number(scrub.min),targetTemp=Number(scrub.max);
 const probeSpan=targetTemp-startTemp, heatTime=5.6;
 let previousTemp=-1;
@@ -86,7 +94,10 @@ function update(){
 scrub.step='1';
 probe.ontimeupdate=probe.onseeked=update;
 let probeTick;
-probe.onplaying=()=>{cancelAnimationFrame(probeTick);function tick(){update();if(!probe.paused)probeTick=requestAnimationFrame(tick)}tick()};
+probe.onplaying=()=>{
+ clearInterval(probeTick);update();probeTick=setInterval(update,65);
+};
+probe.addEventListener('pause',()=>clearInterval(probeTick));
 scrub.oninput=()=>{probe.hold=true;probe.pause();const time=heatTime*((scrub.value-startTemp)/probeSpan);if(probe.frames)probe.frames.seek(time);else if(probe.readyState)probe.currentTime=time;update()};
 let resume;
 scrub.onchange=()=>{clearTimeout(resume);resume=setTimeout(()=>{probe.hold=false;play(probe)},650)};
@@ -310,9 +321,9 @@ function setZone(k){
 }
 zones.forEach((b,k)=>b.onclick=()=>setZone(k));
 const sceneObserver=new IntersectionObserver(events=>events.forEach(entry=>{
- motion[entry.target===thermal?'thermalVisible':'lampVisible']=entry.isIntersecting
+ motion[entry.target.classList.contains('field3d')?'thermalVisible':'lampVisible']=entry.isIntersecting
 }));
-sceneObserver.observe(thermal);sceneObserver.observe($('.product'));
+sceneObserver.observe(thermal.querySelector('.field3d'));sceneObserver.observe($('.product'));
 function pinScene(host,el){
  const gap=Math.max($('header').offsetHeight,(innerHeight-el.offsetHeight+$('header').offsetHeight)*.5);
  host.classList.toggle('attached',!reduced&&gap+el.offsetHeight<=innerHeight+4);
@@ -355,8 +366,8 @@ const syncVideos=()=>videos.forEach(v=>{
  v.inView=r.bottom>0&&r.top<innerHeight;play(v)
 });
 const visibility=new IntersectionObserver(entries=>entries.forEach(e=>{
- const v=e.target.querySelector('video');v.inView=e.isIntersecting;play(v)
-}));
+ const v=e.target.querySelector('video');v.inView=e.isIntersecting&&e.intersectionRatio>.03;play(v)
+}),{threshold:[0,.03,.05]});
 videos.forEach(v=>visibility.observe(v.parentElement));
 document.addEventListener('visibilitychange',syncVideos);
 window.addEventListener('pageshow',syncVideos);syncVideos();
@@ -4445,36 +4456,58 @@ localP=position;`),N.fragmentShader=`uniform vec3 stripHue; varying vec3 localP;
    float pool=exp(-pow(abs(p.x)/.116,4.)-pow(abs(p.y+.154)/.037,2.));
    vec3 tint=mix(vec3(.058,.04,.034),pow(stripHue/.30,vec3(.62)),min(1.,pool*1.5));
    tint=mix(tint,mix(pow(stripHue/.3,vec3(.6)),vec3(1.),.61),smoothstep(.52,.98,pool));
-   gl_FragColor=vec4(tint,max(shadow,.96*pool));}`}));p.rotation.x=-Math.PI/2,p.position.y=-.149,i.add(p),l.traverse(x=>{if(!x.isMesh)return;let w=x.material;if((w.name==="matte white"||w.name==="black glossy"||w.name==="black matte")&&_(w),w.transparent&&(w.depthWrite=!1,w.side=ze,w.envMapIntensity=.09,w.opacity=.055),w.name==="panel"){let N=w.emissiveMap;N.anisotropy=Math.min(12,n.capabilities.getMaxAnisotropy()),x.material=new qe({map:N,side:Ne}),x.material.onBeforeCompile=G=>{G.uniforms.startUp=controls;G.fragmentShader=panelCode+G.fragmentShader.replace("#include <map_fragment>",panelLight)}}w.name==="emi"&&(w.emissive.setRGB(1,.807,.52),w.color.setRGB(.24,.087,.018)),(w.name==="Golden fries"||w.name==="Roasted vegetables")&&(w.roughness=w.name==="Golden fries"?.33:.245,w.envMapIntensity=.2,w.onBeforeCompile=N=>{N.vertexShader=`varying vec3 vMeal;
-`+N.vertexShader.replace("#include <begin_vertex>",`#include <begin_vertex>
-vMeal=position;`),N.fragmentShader=`varying vec3 vMeal;
-`+N.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
-     vec3 q=floor(vMeal*1350.);
-     float grain=fract(sin(dot(mod(q,127.),vec3(12.9898,78.233,45.21)))*43758.5453);
-     vec3 base=diffuseColor.rgb;
-     float lum=dot(base,vec3(.299,.587,.114));
-     float toast=.5+.5*sin(vMeal.x*380.+sin(vMeal.y*300.))*cos(vMeal.z*430.+vMeal.x*130.);
-     float top=smoothstep(.062,.134,vMeal.y);
-     base=max(vec3(.002),mix(vec3(lum),base,1.36));
-     ${w.name==='Golden fries'?`
-       base=base*vec3(1.36,.98,.46)+vec3(.095,.034,.002);
-       base=mix(base,base*vec3(.63,.32,.12),smoothstep(.72,1.,toast)*.64);
-     `:`
-       base*=vec3(1.2,1.29,.83);
-       base+=vec3(.015,.006,.001);
-     `}
-     diffuseColor.rgb=base*(.93+.14*grain)*mix(.41,1.03,top);
-     if(grain<.009)diffuseColor.rgb*=.42;
-    `).replace('#include <opaque_fragment>',`
-      vec3 eye=normalize(vViewPosition);
-      vec3 sheen=normalize(vec3(-.44,.75,.49)+eye);
-      float oil=pow(max(0.,dot(normal,sheen)),48.);
-      vec3 baked=outgoingLight;
-      baked+=vec3(1.,.79,.38)*oil*(.08+.36*grain);
-      baked+=diffuseColor.rgb*.21;
-      outgoingLight=baked/(1.+.23*baked);
-      #include <opaque_fragment>
-    `)})});// Render extra floor below the original frame, without stretching the appliance.
+   gl_FragColor=vec4(tint,max(shadow,.96*pool));}`}));p.rotation.x=-Math.PI/2,p.position.y=-.149,i.add(p),l.traverse(x=>{if(!x.isMesh)return;let w=x.material;if((w.name==="matte white"||w.name==="black glossy"||w.name==="black matte")&&_(w),w.transparent&&(w.depthWrite=!1,w.side=ze,w.envMapIntensity=.09,w.opacity=.055),w.name==="panel"){let N=w.emissiveMap;N.anisotropy=Math.min(12,n.capabilities.getMaxAnisotropy()),x.material=new qe({map:N,side:Ne}),x.material.onBeforeCompile=G=>{G.uniforms.startUp=controls;G.fragmentShader=panelCode+G.fragmentShader.replace("#include <map_fragment>",panelLight)}}w.name==="emi"&&(w.emissive.setRGB(1,.807,.52),w.color.setRGB(.24,.087,.018));
+ if(w.name!=="Golden fries"&&w.name!=="Roasted vegetables")return;
+ // Expand packed attributes once. No signed byte normals or RGB byte strides in the food shader.
+ const geo=x.geometry;
+ for(const key of ['normal','color']){
+  const src=geo.attributes[key],out=new Float32Array(src.count*3);
+  const bytes=src.array.BYTES_PER_ELEMENT===1,scale=bytes?(key==='normal'?127:255):1;
+  for(let j=0;j<out.length;j++)out[j]=src.array[j]/scale;
+  geo.setAttribute(key,new geo.attributes.position.constructor(out,3));
+ }
+ x.material=new We({
+  vertexColors:true,uniforms:{fries:{value:w.name==='Golden fries'?1:0}},
+  vertexShader:`
+   varying vec3 foodColor,foodNormal,mealPoint;
+   void main(){
+    foodColor=color.rgb;foodNormal=normalMatrix*normal;mealPoint=position;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   uniform float fries;
+   varying vec3 foodColor,foodNormal,mealPoint;
+   void main(){
+    vec3 n=foodNormal*inversesqrt(max(dot(foodNormal,foodNormal),.0001));
+    float light=clamp(dot(n,vec3(-.39,.74,.54)),0.,1.);
+    float rim=clamp(dot(n,vec3(.76,.52,.36)),0.,1.);
+    float gloss=pow(clamp(dot(n,vec3(-.25,.55,.79)),0.,1.),18.);
+    float grain=fract(dot(fract(floor(mealPoint*1200.)*vec3(.1031,.11369,.13787)),vec3(3.1,7.4,5.9)));
+    vec3 c=clamp(foodColor,0.,1.);
+    float peak=max(.001,max(c.r,max(c.g,c.b)));
+    vec3 hue=c/peak;
+    float value=smoothstep(.008,.53,peak);
+    vec3 albedo;
+    if(fries>.5){
+     float golden=clamp(.06+.68*value+.31*hue.g,0.,1.);
+     albedo=mix(vec3(.70,.123,.004),vec3(1.,.52,.045),golden);
+    }else{
+     float green=smoothstep(.68,1.08,hue.g-hue.r+.8);
+     albedo=hue*vec3(1.05,1.09,.79)*(.45+.54*value);
+     albedo=mix(albedo,vec3(.10,.31,.018),green*.24);
+     albedo+=vec3(.024,.009,.002);
+    }
+    float depth=mix(.53,1.04,smoothstep(.069,.123,mealPoint.y));
+    float bounce=.48+.68*light+.21*rim;
+    vec3 rgb=albedo*(depth*bounce)*(.93+.14*grain);
+    rgb.r+=fries*.095;
+    rgb+=vec3(1.,.78,.41)*gloss*(.19+.11*grain);
+    gl_FragColor=vec4(clamp(rgb,0.,1.),1.);
+    #include <colorspace_fragment>
+   }`
+ });
+});// Shared recipe material for every camera.
+// Render extra floor below the original frame, without stretching the appliance.
 t.style.height="158%";
 t.style.bottom="auto";
 t.style.maskImage="none";
@@ -4511,7 +4544,17 @@ for(const part of [6,10,11])l.children[part].traverse(mesh=>{if(mesh.isMesh){mes
 const ledMaterial=l.children[19].material, normalGlow=ledMaterial.emissive.clone(),normalBand=ledMaterial.color.clone();
 const mainCamera=new pe(26,1.21,.04,5);
 const thermalCanvas=$('.field3d canvas'),signalCanvas=$('.product canvas');
-const videoOut=[thermalCanvas,signalCanvas].map(canvas=>canvas.getContext('2d'));
+const videoOut=[thermalCanvas,signalCanvas].map(canvas=>{
+ if(compactDevice){canvas.width=605;canvas.height=500}
+ return canvas.getContext('2d')
+});
+const surfaceStyle=()=>{t.classList.remove('direct3d');t.removeAttribute('aria-hidden');r.append(t)};
+function mountSurface(k){
+ const host=videoOut[k].canvas.parentElement;
+ if(t.parentElement===host)return;
+ videoOut[k].clearRect(0,0,605,500);
+ t.classList.add('direct3d');t.setAttribute('aria-hidden','true');host.append(t)
+}
 const rig=new Ai();i.add(rig);
 const heat={time:{value:0},topPower:{value:1},bottomPower:{value:1},spread:{value:1}};
 const doubleSide=2;
@@ -4616,8 +4659,12 @@ function buffer(width,height){
  if(t.width!==width||t.height!==height)n.setDrawingBufferSize(width,height,1);
 }
 function copyFrame(k){
- buffer(847,700);
+ const directView=compactDevice&&innerWidth<=767&&!(motion.thermalVisible&&motion.lampVisible);
+ if(directView)mountSurface(k);
+ else if(t.parentElement!==r)surfaceStyle();
+ if(compactDevice)buffer(605,500);else buffer(847,700);
  n.render(i,mainCamera);
+ if(directView)return;
  const ctx=videoOut[k],out=ctx.canvas;
  ctx.clearRect(0,0,out.width,out.height);ctx.drawImage(t,0,0,t.width,t.height,0,0,out.width,out.height)
 }
@@ -4628,7 +4675,7 @@ function thermalFrame(clock){
  heat.spread.value=spread;
  roof.position.y=.028+.086*spread;base.position.y=-.12-.086*spread;
  const target=motion.zone;
- const blend=e?1:.13;
+ const blend=e?1:compactDevice?.105:.16;
  heat.topPower.value+=((target===2?0:1)-heat.topPower.value)*blend;
  heat.bottomPower.value+=((target===1?0:1)-heat.bottomPower.value)*blend;
  orbit+=(spinTarget-orbit)*(e?1:.19);
@@ -4780,6 +4827,7 @@ let bootAt=-1,qNow=journeyProgress;
 let layout;
 let lastMotion=0,lastLight=-1,lastHue=-1,lastHeat=-1,lastZone=-1,settleHeat=0,settleLight=0;
 function R(movingView=false){
+ if(t.parentElement!==r)surfaceStyle();
  const cap=compactDevice?1.58:movingView?1:1.55;
  const pixels=compactDevice?1150000:movingView?900000:1750000;
  const ratio=Math.min(cap,1840/layout.w,devicePixelRatio,Math.sqrt(pixels/(layout.w*layout.h)));
@@ -4810,7 +4858,7 @@ function R(movingView=false){
  floorShadow.position.z=.2*opening;floorShadow.visible=opening>.001;floorShadow.scale.set(.98,.6+.4*opening,1);
  for(const [node,z] of moving)node.position.z=z+opening*.2;
  steam.visible=opening>.08;steam.position.set(0,.067,.2*opening+.065);steam.rotation.y=angle;
- steam.material.uniforms.intensity.value=opening*(.25+.04*Math.sin(clock*1.17));
+ steam.material.uniforms.intensity.value=opening*(.13+.025*Math.sin(clock*1.17));
  choreograph(q,clock);
  look(s,angle,high,distance,.13*zoom+.009*focus*(1-zoom),center);
  s.position.x+=slide;
@@ -4826,7 +4874,7 @@ function resize(){
  T=true;scriptState.position=-1;
 }
 resize();qNow=journeyProgress;R(!e);r.classList.add('ready');renderScene=frame;measureJourney();new ResizeObserver(resize).observe(r);new ResizeObserver(resize).observe(hero);
-let wasMoving=false;
+let wasMoving=false,previousDual=false;
 function animate(time){
  requestAnimationFrame(animate);
  if(document.hidden||time-I<15||(!r.inView&&!motion.thermalVisible&&!motion.lampVisible)||$('#model').open)return;
@@ -4846,18 +4894,21 @@ function animate(time){
    R(movingView);motion.stamp=time;wasMoving=movingView;
   }
  }else if(motion.thermalVisible||motion.lampVisible){
-  if(time-motion.stamp<31)return;
+  if(time-motion.stamp<(compactDevice?15:31))return;
+  const dual=motion.thermalVisible&&motion.lampVisible;
+  if(dual!==previousDual){lastHeat=lastLight=-1;previousDual=dual}
+
   if(motion.thermalVisible){
    if(lastHeat!==motion.heat||lastZone!==motion.zone||Math.abs(orbit-spinTarget)>.0005){
     lastHeat=motion.heat;lastZone=motion.zone;settleHeat=time+1300;
    }
-   if(time<settleHeat){thermalFrame(heat.time.value);motion.stamp=time}
+   if(time<settleHeat||(!e&&time-motion.stamp>=40)||lastScene!==1&&!motion.lampVisible){thermalFrame(heat.time.value);motion.stamp=time}
   }else lastHeat=-1;
   if(motion.lampVisible){
    if(lastLight!==motion.light||lastHue!==current){
     lastLight=motion.light;lastHue=current;settleLight=time+450;
    }
-   if(time<settleLight){signalFrame(heat.time.value);motion.stamp=time}
+   if(time<settleLight||lastScene!==2&&!motion.thermalVisible){signalFrame(heat.time.value);motion.stamp=time}
   }else lastLight=-1;
  }
 }

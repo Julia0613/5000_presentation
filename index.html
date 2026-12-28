@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta name="color-scheme" content="only light"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Аэрогриль NEGRONI DK-5000 от DEMIAND с термощупом и паровым запеканием</title><meta name="description" content="Откройте для себя NEGRONI, сравните три способа запекания и выберите цвет нового аэрогриля DEMIAND."><link rel="preload" href="negroni-start.webp" as="image" fetchpriority="high"><link rel="preload" as="script" href="main.js?v=80" fetchpriority="high"><link rel="preload" href="DK5000-mobile.glb?v=78" media="(max-width: 767px)" as="fetch" crossorigin="anonymous" fetchpriority="high"><link rel="preload" media="(min-width: 768px)" href="DK5000.glb?v=61" as="fetch" crossorigin="anonymous" fetchpriority="high"><link rel="preload" href="kitchen.webp" as="image"><link rel="stylesheet" href="style.css?v=80"><style>
+<!doctype html><html lang="ru"><head><meta name="color-scheme" content="only light"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Аэрогриль NEGRONI DK-5000 от DEMIAND с термощупом и паровым запеканием</title><meta name="description" content="Откройте для себя NEGRONI, сравните три способа запекания и выберите цвет нового аэрогриля DEMIAND."><link rel="preload" href="negroni-start.webp" as="image" fetchpriority="high"><link rel="preload" as="script" href="main.js?v=81" fetchpriority="high"><link rel="preload" href="DK5000-mobile.glb?v=78" media="(max-width: 767px)" as="fetch" crossorigin="anonymous" fetchpriority="high"><link rel="preload" media="(min-width: 768px)" href="DK5000.glb?v=61" as="fetch" crossorigin="anonymous" fetchpriority="high"><link rel="preload" href="kitchen.webp" as="image"><link rel="stylesheet" href="style.css?v=81"><style>
 html:has(#preorder[open]){overflow:hidden}
 #preorder{width:min(460px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:clamp(20px,5vw,36px);box-shadow:0 20px 70px #0002;overscroll-behavior:contain}
 #preorder::backdrop{background:rgba(15,14,13,.46);backdrop-filter:blur(5px)}
@@ -49,7 +49,7 @@ html:has(#preorder[open]){overflow:hidden}
 <div class="tag">Проводной термощуп · шаг 1 °C</div><h2>Стейк нужной прожарки без надрезов</h2>
 <p class="lead">Стейк тоньше обычного? Он будет готов раньше. Термощуп каждую секунду измеряет температуру в центре мяса, чтобы аэрогриль вовремя отключил нагрев.</p>
 <div class="probegrid"><div class="demo" data-demo="probe">
-<div class="cutaway"><canvas aria-hidden="true" width="1280" height="720"></canvas><video autoplay preload="none" muted playsinline webkit-playsinline loop poster="wired.webp" data-src="wired.mp4" aria-label="Термощуп внутри стейка и изменение прожарки"></video>
+<div class="cutaway"><video autoplay preload="none" muted playsinline webkit-playsinline loop poster="wired.webp" data-src="wired.mp4" aria-label="Термощуп внутри стейка и изменение прожарки"></video>
 </div>
 <div class="readout"><div><small>Внутри стейка</small><strong id="degrees">30 °C</strong></div><input type="range" min="30" max="100" value="30" aria-label="Ход приготовления стейка" id="scrub"><div><small>Цель</small><strong>100 °C</strong></div></div>
 <div class="caption"><b id="progress">Щуп измеряет температуру</b></div></div>
@@ -174,34 +174,5 @@ html:has(#preorder[open]){overflow:hidden}
  });
 })();
 </script>
-<script>
-(()=>{
- const movie=document.querySelector('.cutaway video'),screen=movie.previousElementSibling;
- const ctx=screen.getContext('2d');
- if(!ctx){screen.remove();return}
- let lastTime=-1;
- function paint(){
-  if(movie.readyState<2||!movie.videoWidth||lastTime===movie.currentTime)return;
-  if(screen.width!==movie.videoWidth||screen.height!==movie.videoHeight){
-   screen.width=movie.videoWidth;screen.height=movie.videoHeight
-  }
-  ctx.drawImage(movie,0,0);
-  lastTime=movie.currentTime
- }
- let pending=false;
- function frame(){
-  pending=false;paint();schedule()
- }
- function schedule(){
-  if(movie.paused||pending)return;
-  pending=true;
-  if(movie.requestVideoFrameCallback)movie.requestVideoFrameCallback(frame);
-  else requestAnimationFrame(frame)
- }
- movie.addEventListener('playing',schedule);
- schedule();
- for(const event of ['loadeddata','seeked','pause','timeupdate'])movie.addEventListener(event,paint);
- paint();
-})();
-</script>
-<script defer src="main.js?v=80"></script></body></html>
+
+<script defer src="main.js?v=81"></script></body></html>

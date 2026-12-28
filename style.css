@@ -421,8 +421,6 @@ body:has(#reader[open]){overflow:hidden}
  #offer .studio canvas{mask-image:none}
 }
 @media(max-width:767px){}
-#sensor .cutaway canvas{background:#100f0f url(wired.webp) center/contain no-repeat}
-#sensor .cutaway canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 #sensor .cutaway video{pointer-events:none}
 #sensor .cutaway video::-webkit-media-controls-start-playback-button{display:none!important}
 #sensor .cutaway video::-webkit-media-controls{display:none!important}
@@ -434,3 +432,11 @@ body:has(#reader[open]){overflow:hidden}
 .journey .hero .stage:not(.ready) .backup{display:block;mix-blend-mode:normal;mask-image:none;filter:none}
 .journey .hero .stage:not(.ready) .backup[src="blackopen-strip.svg"]{mix-blend-mode:multiply}
 .journey .hero .stage.ready canvas{animation:none}
+
+#sensor .cutaway{background:#100f0f url(wired.webp) center/cover no-repeat}
+#sensor .cutaway:not(.playing)::after{content:"";position:absolute;inset:0;background:inherit;pointer-events:none}
+@media(max-width:767px){
+ .journey .hero .insideStory{position:relative;isolation:isolate}
+ .journey .hero .insideStory::before{content:"";position:absolute;inset:-12px -64px -46px;z-index:-1;background:linear-gradient(#fffaf3 0%,#fffaf3 calc(100% - 44px),transparent);pointer-events:none}
+ .field3d .direct3d,.product .direct3d{position:absolute!important;left:0!important;top:50%!important;transform:translateY(-50%);width:100%!important;height:auto!important;pointer-events:none}
+}
