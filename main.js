@@ -26,16 +26,16 @@ function attachVideo(v){
  if(!v.dataset.src)return;
  v.preload='auto';v.src=v.dataset.src;delete v.dataset.src;
 }
-let mediaEnabled=!compactDevice;
+let mediaEnabled=false;
 function enableVideos(){
- if(compactDevice && scrollY<1)return;
+ if(scrollY<1)return;
  mediaEnabled=true;
  window.removeEventListener('scroll',enableVideos);
  for(const v of videos){
-  if(compactDevice)warmVideo.observe(v.parentElement);else attachVideo(v)
+  warmVideo.observe(v.parentElement)
  }
 }
-if(compactDevice)window.addEventListener('scroll',enableVideos,{passive:true});
+window.addEventListener('scroll',enableVideos,{passive:true});
 enableVideos();
 const active=v=>v.inView&&!v.hold&&!document.hidden;
 // If autoplay is blocked, advance the muted videos via seeks.
@@ -70,8 +70,10 @@ videos.forEach(v=>{
 const probe=$('.cutaway video'),scrub=$('#scrub');
 const startTemp=Number(scrub.min),targetTemp=Number(scrub.max);
 const probeSpan=targetTemp-startTemp, heatTime=5.6;
+let previousTemp=-1;
 function update(){
  const value=probe.hold?Number(scrub.value):Math.round(startTemp+probeSpan*clamp(probe.currentTime/heatTime));
+ if(previousTemp===value)return;previousTemp=value;
  all('.triplet>div').forEach((el,k)=>{const on=String(k===(value<=42?0:value<100?1:2));if(el.getAttribute("aria-pressed")!==on)el.setAttribute("aria-pressed",on)});
  $('#degrees').textContent=value+' °C';
  if(!probe.hold)scrub.value=value;
@@ -83,7 +85,8 @@ function update(){
 }
 scrub.step='1';
 probe.ontimeupdate=probe.onseeked=update;
-probe.onplaying=()=>{function tick(){update();if(!probe.paused)requestAnimationFrame(tick)}tick()};
+let probeTick;
+probe.onplaying=()=>{cancelAnimationFrame(probeTick);function tick(){update();if(!probe.paused)probeTick=requestAnimationFrame(tick)}tick()};
 scrub.oninput=()=>{probe.hold=true;probe.pause();const time=heatTime*((scrub.value-startTemp)/probeSpan);if(probe.frames)probe.frames.seek(time);else if(probe.readyState)probe.currentTime=time;update()};
 let resume;
 scrub.onchange=()=>{clearTimeout(resume);resume=setTimeout(()=>{probe.hold=false;play(probe)},650)};
@@ -143,7 +146,7 @@ const beat=(v,a,b)=>ease((v-a)/(b-a));
 const band=(v,a,b,c,d)=>beat(v,a,b)*(1-beat(v,c,d));
 let scriptState={};
 function direct(q){
- if(scriptState.position===q&&scriptState.width===hero.clientWidth)return;
+ if(scriptState.position===q)return;
  const phone=innerWidth<=760;
  const focus=band(q,.09,.30,.425,.543);
  const zoom=band(q,.41,.545,.692,.815);
@@ -153,7 +156,7 @@ function direct(q){
  hero.style.setProperty('--blackout',band(q,.085,.24,.815,.934));
  hero.style.setProperty('--shift',focus);
  hero.style.setProperty('--cover',Math.min(1,cross+focus*.36));
- hero.style.setProperty('--story',q);
+
  copyLayers.forEach((node,k)=>{
   node.style.opacity=fade[k];
   node.style.transform='translate3d('+((1-fade[k])*(k===1?38:-36))+'px,0,0)';
@@ -162,7 +165,7 @@ function direct(q){
  });
  const show=phone?1-band(q,.41,.51,.71,.805):Math.max(enter,meal);
  cues.style.opacity=show;cues.inert=show<.4;
- scriptState={focus,cross,zoom,phone,position:q,width:hero.clientWidth};
+ scriptState={focus,cross,zoom,phone,position:q};
 }
 function setKitchen(p){
  journeyProgress=p;journey.style.setProperty('--scroll',p);renderScene?.(p)
@@ -254,7 +257,7 @@ function light(i){
  $('#light').style.setProperty('--beam',all('.key button')[i].style.getPropertyValue('--dot'));
  clearTimeout(finish);const old=current;current=i;
  lamps.forEach((v,j)=>{v.className=j===old?'on':''});
- const img=lamps[i];void img.offsetWidth;
+ const img=lamps[i];if(!img.parentElement.classList.contains('rendered'))void img.offsetWidth;
  img.className=old<0||reduced?'on':'sweep';
  finish=setTimeout(()=>lamps.forEach((v,j)=>v.className=j===i?'on':''),430);
  $('#signal').textContent=signals[i][0];$('#meaning').textContent=signals[i][1];
@@ -4607,7 +4610,13 @@ function selectScene(mode){
 function look(cam,a,b,dist,y,z){
  cam.position.set(dist*Math.sin(a)*Math.cos(b),y+dist*Math.sin(b),z+dist*Math.cos(a)*Math.cos(b));cam.lookAt(0,y,z)
 }
+// Reuse a smaller drawing buffer for the two inset scenes.
+function buffer(width,height){
+ width=Math.round(width);height=Math.round(height);
+ if(t.width!==width||t.height!==height)n.setDrawingBufferSize(width,height,1);
+}
 function copyFrame(k){
+ buffer(847,700);
  n.render(i,mainCamera);
  const ctx=videoOut[k],out=ctx.canvas;
  ctx.clearRect(0,0,out.width,out.height);ctx.drawImage(t,0,0,t.width,t.height,0,0,out.width,out.height)
@@ -4631,7 +4640,7 @@ function thermalFrame(clock){
 }
 function signalFrame(clock){
  selectScene(2);
- ledMaterial.emissive.lerp(hue[Math.max(0,current)],e?1:.38);
+ ledMaterial.emissive.lerp(hue[Math.max(0,current)],e||motion.thermalVisible?1:.38);
  ledMaterial.color.copy(ledMaterial.emissive).multiplyScalar(.16);const {r:red,g:green,b:blue}=ledMaterial.emissive;
  stripHue.value=[red*.3,green*.3,blue*.3];
  look(mainCamera,e?0:(motion.light-.5)*.49,.16,1.045,0,0);
@@ -4769,7 +4778,12 @@ function choreograph(q,time){
 }
 let bootAt=-1,qNow=journeyProgress;
 let layout;
-function R(){
+let lastMotion=0,lastLight=-1,lastHue=-1,lastHeat=-1,lastZone=-1,settleHeat=0,settleLight=0;
+function R(movingView=false){
+ const cap=compactDevice?1.58:movingView?1:1.55;
+ const pixels=compactDevice?1150000:movingView?900000:1750000;
+ const ratio=Math.min(cap,1840/layout.w,devicePixelRatio,Math.sqrt(pixels/(layout.w*layout.h)));
+ buffer(layout.w*ratio,layout.h*ratio);
  selectScene(0);
  const q=qNow,clock=e?0:elapsed*.001;
  direct(q);
@@ -4809,13 +4823,13 @@ function resize(){
  if(layout&&layout.w===w&&layout.h===h&&layout.x===r.offsetLeft+r.clientWidth/2&&layout.y===r.offsetTop+r.clientHeight/2&&layout.unit===r.clientHeight/1000)return;
  layout={w,h,x:r.offsetLeft+r.clientWidth/2,y:r.offsetTop+r.clientHeight/2,unit:r.clientHeight/1000};
  Object.assign(t.style,{left:-r.offsetLeft+'px',top:-r.offsetTop+'px',width:w+'px',height:h+'px'});
- n.setPixelRatio(Math.min(compactDevice?1.58:2,1840/w,Math.max(1.15,devicePixelRatio)));
- n.setSize(w,h,false);T=true;scriptState.position=-1;
+ T=true;scriptState.position=-1;
 }
 resize();qNow=journeyProgress;R();r.classList.add('ready');renderScene=frame;measureJourney();new ResizeObserver(resize).observe(r);new ResizeObserver(resize).observe(hero);
+let wasMoving=false;
 function animate(time){
  requestAnimationFrame(animate);
- if(document.hidden||time-I<15||$('#model').open)return;
+ if(document.hidden||time-I<15||(!r.inView&&!motion.thermalVisible&&!motion.lampVisible)||$('#model').open)return;
  const dt=Math.min(60,time-I);I=time;
  if(!e&&!M)elapsed+=dt;
  heat.time.value=elapsed*.001;
@@ -4823,11 +4837,28 @@ function animate(time){
  qNow+=(journeyProgress-qNow)*rate;if(Math.abs(journeyProgress-qNow)<.00015)qNow=journeyProgress;
  
  if(r.inView){
-  if(T||lastScene!==0||(!e&&(Math.abs(qNow-journeyProgress)>.00025||((elapsed<1600||qNow>.025)&&time-motion.stamp>=32)))){R();motion.stamp=time}
+  const changing=T||lastScene!==0||scriptState.position!==qNow||(!e&&elapsed<1550);
+  if(changing)lastMotion=time;
+  const movingView=!e&&time-lastMotion<160;
+  const activePanel=bootAt>=0&&qNow>=.49&&controls.value<2;
+  const ambient=!e&&time-lastMotion<3200&&qNow>.015&&!(qNow>.545&&qNow<.692);
+  if(changing||movingView!==wasMoving||(!e&&activePanel)||(ambient&&time-motion.stamp>=45)){
+   R(movingView);motion.stamp=time;wasMoving=movingView;
+  }
  }else if(motion.thermalVisible||motion.lampVisible){
-  if(time-motion.stamp<32)return;motion.stamp=time;
-  if(motion.thermalVisible)thermalFrame(heat.time.value);
-  if(motion.lampVisible)signalFrame(heat.time.value)
+  if(time-motion.stamp<31)return;
+  if(motion.thermalVisible){
+   if(lastHeat!==motion.heat||lastZone!==motion.zone||Math.abs(orbit-spinTarget)>.0005){
+    lastHeat=motion.heat;lastZone=motion.zone;settleHeat=time+1300;
+   }
+   if(time<settleHeat){thermalFrame(heat.time.value);motion.stamp=time}
+  }else lastHeat=-1;
+  if(motion.lampVisible){
+   if(lastLight!==motion.light||lastHue!==current){
+    lastLight=motion.light;lastHue=current;settleLight=time+450;
+   }
+   if(time<settleLight){signalFrame(heat.time.value);motion.stamp=time}
+  }else lastLight=-1;
  }
 }
 requestAnimationFrame(animate)
@@ -4921,14 +4952,16 @@ requestAnimationFrame(animate)
  reader.onkeydown=ev=>{if(['ArrowLeft','ArrowRight'].includes(ev.key)){ev.preventDefault();read(index+(ev.key==='ArrowRight'?1:-1))}};
  // Draw a flexible sheet. Integrate the tangent from the binding outwards,
  // then project each strip with perspective and light the two faces separately.
+ let bookMotion=0;
  function draw(now){
   raf=0;if(!visible||reader.open)return;
-  if(now-last<30&&!busy&&goal===from&&pose===target&&!reduced){start();return}const dt=Math.min(64,now-last);last=now;
+  if(now-last<30&&!busy&&goal===from&&pose===(goal?1:target)&&!reduced){start();return}const dt=Math.min(64,now-last);last=now;
   pose+=((goal?1:target)-pose)*(reduced?1:1-Math.exp(-dt/95));
-  if(Math.abs(pose-target)<.001)pose=target;
+  if(Math.abs(pose-(goal?1:target))<.001)pose=goal?1:target;
   if(!busy&&goal!==from&&(from||pose>.5||!goal)){
    into=goal;begin=now;busy=true
   }
+  if(busy||pose!==(goal?1:target)||!bookMotion)bookMotion=now;
   const t=busy?(reduced?1:clamp((now-begin)/620)):1;
   if(t===1){from=into;busy=false}
   const move=ease(t),open=from?(into?1:1-move):(into?move:0);
@@ -5016,7 +5049,7 @@ requestAnimationFrame(animate)
    }
   }
   ctx.restore();ctx.restore();
-  if(!reduced||busy||goal!==from)start()
+  if(busy||goal!==from||pose!==(goal?1:target)||(!reduced&&now-bookMotion<2400))start()
  }
  function loadSheets(){
   if(loaded)return;
@@ -5026,7 +5059,7 @@ requestAnimationFrame(animate)
  const warmup=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){loadSheets();warmup.disconnect()}},{rootMargin:'1700px'});
  warmup.observe(scene);
  new IntersectionObserver(([entry])=>{
-  visible=entry.isIntersecting;
+  visible=entry.isIntersecting;bookMotion=performance.now();
   if(visible)loadSheets()
   start()
  },{rootMargin:'60px'}).observe(scene);
