@@ -30,32 +30,31 @@ for(const v of videos)warmVideo.observe(v.parentElement);
 const active=v=>v.inView&&!v.hold&&!document.hidden;
 // If autoplay is blocked, advance the muted videos via seeks.
 function useFrames(v){
- if(v.closest('.cutaway')||v.fallback||!active(v))return;
+ if(v.fallback||!active(v))return;
  v.fallback=setInterval(()=>{
-  if(!v.paused){clearInterval(v.fallback);v.fallback=null;return}
-  if(active(v)&&!v.seeking&&v.readyState>=1&&v.duration)v.currentTime=(v.currentTime+.1)%v.duration
+  if(!active(v)){clearInterval(v.fallback);v.fallback=null;return}
+  if(!v.seeking&&v.readyState>=2&&Number.isFinite(v.duration)){
+   const next=v.currentTime+.125;v.currentTime=next>=v.duration?0:next;
+  }
  },100)
 }
 function play(v){
  if(v.dataset.src){if(!active(v))return;attachVideo(v)}
  clearTimeout(v.check);
- if(v.frames)return;
  if(!active(v)){v.pause();return}
+ if(v.fallback)return;
  v.muted=true;
  const start=v.currentTime;
  const check=()=>{
-  if(!active(v)||v.frames)return;
-  if(v.paused||v.currentTime===start)useFrames(v);
+  if(active(v)&&(v.paused||v.currentTime===start)){v.pause();useFrames(v)}
  };
  v.check=setTimeout(check,1700);
  if(v.paused)v.play().catch(err=>{if(err.name!=='AbortError'&&v.paused)useFrames(v)});
 }
 videos.forEach(v=>{
- v.defaultMuted=v.muted=v.playsInline=true;v.autoplay=false;
+ v.defaultMuted=v.muted=v.playsInline=true;
  v.controls=false;v.disablePictureInPicture=true;
- v.addEventListener('canplay',()=>{if(active(v)&&v.paused&&!v.frames)play(v)});
- v.addEventListener('pause',()=>{if(!v.frames&&active(v)&&v.paused)play(v)});
- v.addEventListener('error',()=>useFrames(v));
+ v.addEventListener('canplay',()=>{if(active(v)&&v.paused)play(v)});
 });
 const probe=$('.cutaway video'),scrub=$('#scrub');
 // Let the device composite the movie directly. Keep the poster until a frame is available.
@@ -63,9 +62,6 @@ const revealProbe=()=>probe.parentElement.classList.add('playing');
 probe.addEventListener('playing',revealProbe);
 probe.addEventListener('pause',()=>{if(!probe.hold&&!probe.inView)probe.parentElement.classList.remove('playing')});
 probe.addEventListener('seeked',revealProbe);
-function resumeProbe(){if(active(probe)&&probe.paused&&probe.src)play(probe)}
-document.addEventListener('touchend',resumeProbe,{passive:true});
-document.addEventListener('click',resumeProbe);
 const startTemp=Number(scrub.min),targetTemp=Number(scrub.max);
 const probeSpan=targetTemp-startTemp, heatTime=5.6;
 let previousTemp=-1;
@@ -88,7 +84,7 @@ probe.onplaying=()=>{
  clearInterval(probeTick);update();probeTick=setInterval(update,65);
 };
 probe.addEventListener('pause',()=>clearInterval(probeTick));
-scrub.oninput=()=>{probe.hold=true;probe.pause();const time=heatTime*((scrub.value-startTemp)/probeSpan);if(probe.frames)probe.frames.seek(time);else if(probe.readyState)probe.currentTime=time;update()};
+scrub.oninput=()=>{probe.hold=true;probe.pause();const time=heatTime*((scrub.value-startTemp)/probeSpan);if(probe.readyState)probe.currentTime=time;update()};
 let resume;
 scrub.onchange=()=>{clearTimeout(resume);resume=setTimeout(()=>{probe.hold=false;play(probe)},650)};
 scrub.onpointerdown=()=>clearTimeout(resume);
@@ -101,20 +97,34 @@ crop.className='cutFilm';
 const fallback=document.createElement('img');
 fallback.alt='';
 crop.append(film,fallback);
-let filmVisible=false;
+let filmVisible=false,filmWatch=0,lastFilmFrame=-1;
+const filmShouldPlay=()=>!document.hidden&&(filmVisible||detail.open);
 function runFilm(){
- if(document.hidden||(!filmVisible&&!detail.open)){film.pause();return}
- if(!film.getAttribute('src'))film.src=film.dataset.src;
- film.play().catch(()=>{if(film.paused)showCutFallback()});
+ if(!filmShouldPlay()){
+  film.pause();clearInterval(filmWatch);filmWatch=0;lastFilmFrame=-1;return;
+ }
+ if(!film.getAttribute('src')){
+  film.defaultMuted=film.muted=film.playsInline=true;
+  film.src=film.dataset.src;
+ }
+ film.play().catch(()=>{if(filmShouldPlay()&&film.paused)showCutFallback()});
+ if(!filmWatch)filmWatch=setInterval(()=>{
+  const t=film.currentTime;
+  if(t===lastFilmFrame||film.paused)showCutFallback();
+  else if(t>0)crop.classList.remove('useCutFrames');
+  lastFilmFrame=t;
+ },1100);
 }
 function showCutFallback(){
- fallback.src='cut-'+selection+'.gif';
+ const src='cut-'+selection+'.gif';
+ if(fallback.getAttribute('src')!==src)fallback.src=src;
  crop.classList.add('useCutFrames');
 }
 film.addEventListener('playing',()=>crop.classList.remove('useCutFrames'));
 film.addEventListener('error',showCutFallback);
 new IntersectionObserver(([entry])=>{filmVisible=entry.isIntersecting;runFilm()}).observe($('.compare3'));
 document.addEventListener('visibilitychange',runFilm);
+window.addEventListener('pageshow',runFilm);
 function drawTrio(){
  const host=detail.open?detail:tiles[selection].querySelector('button');
  if(crop.parentNode!==host)host.insertBefore(crop,host.querySelector('canvas'));
@@ -162,7 +172,6 @@ function paintKitchen(q){
  const phone=innerWidth<=767;
  const focus=band(q,.06,.265,.368,.54);
  const cover=band(q,.005,.14,.192,.33)+band(q,.71,.815,.84,.973);
- journey.style.setProperty('--meal-photo',beat(q,.80,.94));
  hero.style.setProperty('--blackout',band(q,.05,.22,phone?.54:.64,phone?.73:.80));
  hero.style.setProperty('--shift',focus);
  hero.style.setProperty('--cover',Math.min(1,cover+focus*.36));
@@ -181,7 +190,7 @@ function measureJourney(){
  scriptState.position=-1;
  followPage();
 }
-let queued=false,lastPageScroll=-Infinity;
+let queued=false;
 function followPage(){
  queued=false;
  if(chapterStops.length){
@@ -212,7 +221,6 @@ function followPage(){
  showDish();
 }
 window.addEventListener('scroll',()=>{
- lastPageScroll=performance.now();
  if(!queued){queued=true;requestAnimationFrame(followPage)}
 },{passive:true});
 window.addEventListener('load',measureJourney);
@@ -302,7 +310,7 @@ for(const el of all('.angles')){
  let start;el.onpointerdown=e=>{if(e.target===el){start=e.clientX;el.setPointerCapture(e.pointerId)}};
  el.onpointerup=e=>{if(Math.abs(e.clientX-start)>28)views.next(e.clientX<start?1:-1);start=undefined};el.onpointercancel=()=>start=undefined;
 }
-const motion={heat:.5,zone:0,light:.5,stamp:0,thermalVisible:false,lampVisible:false};
+const motion={zone:0,stamp:0,thermalVisible:false,lampVisible:false};
 const thermal=$('#thermal'),zones=all('#thermal .choose button');
 const thermalTexts=[
  ['Два ТЭНа · 2 600 Вт','Подогрев сверху <br>и снизу','Пока картофель подрумянивается сверху, нижний ТЭН прогревает дно чаши.'],
@@ -339,12 +347,6 @@ function refreshScenes(){
 }
 let appScroll=-1;
 function updateChapters(){
- if(motion.thermalVisible){
-  const box=thermal.getBoundingClientRect();
-  motion.heat=clamp((innerHeight-box.top)/(innerHeight+box.height));
- }
- const box=$('.product').getBoundingClientRect();
- motion.light=clamp((innerHeight-box.top)/(innerHeight+box.height));
  const phone=chapterProgress(phoneTrack,smart);
  if(phoneTrack.classList.contains('attached')){
   const index=Math.min(2,Math.floor(phone*3));if(index!==appScroll){appScroll=index;app.choose(index)}
@@ -4632,21 +4634,8 @@ for(let j=0;j<36;j++){
 }
 const shown=l.children.map(node=>node.visible),tray=new Set(moving.map(([node])=>node));
 const hue=[0x57b8ff,0xffdda1,0xff920d,0x3aff65,0xff839c,0xff1426].map(hex=>normalGlow.clone().setHex(hex));
-let lastScene=-1,parallax=0,aim=0,orbit=0,drag=null,spinTarget=0,heatIndex=-1;
+let lastScene=-1;
 const tau=Math.PI*2;
-thermalCanvas.onpointerdown=ev=>{
- thermalCanvas.setPointerCapture(ev.pointerId);
- drag={x:ev.clientX,y:ev.clientY,start:spinTarget,horizontal:ev.pointerType==='mouse'};
-};
-thermalCanvas.onpointermove=ev=>{
- if(!drag)return;
- const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;
- if(!drag.horizontal&&Math.abs(dx)<Math.abs(dy)+8)return;
- drag.horizontal=true;
- spinTarget=drag.start-dx*5/thermalCanvas.clientWidth;
-};
-thermalCanvas.onpointercancel=thermalCanvas.onlostpointercapture=()=>drag=null;
-thermalCanvas.onkeydown=ev=>{if(['ArrowLeft','ArrowRight'].includes(ev.key)){spinTarget+=ev.key==='ArrowLeft'?.3:-.3;ev.preventDefault()}};
 function selectScene(mode){
  if(mode===lastScene)return;
  lastScene=mode;
@@ -4678,19 +4667,16 @@ function copyFrame(k){
 }
 function thermalFrame(clock){
  selectScene(1);
- const q=motion.heat;
- const spread=.91+.09*ease(q*2.1);
+ const spread=1;
  heat.spread.value=spread;
  roof.position.y=.028+.086*spread;base.position.y=-.12-.086*spread;
  const target=motion.zone;
  const blend=e?1:compactDevice?.105:.16;
  heat.topPower.value+=((target===2?0:1)-heat.topPower.value)*blend;
  heat.bottomPower.value+=((target===1?0:1)-heat.bottomPower.value)*blend;
- orbit+=(spinTarget-orbit)*(e?1:.19);
- const a=-.46+q*.94+orbit;
+ const a=e?0:(clock%20)/20*tau;
  const b=.36;
  look(mainCamera,a,b,1.21,-.046,.025);
- thermalCanvas.setAttribute('aria-valuenow',Math.floor((a*180/Math.PI%360+360)%360));
  copyFrame(0);$('.field3d').classList.add('rendered')
 }
 function signalFrame(clock){
@@ -4698,7 +4684,7 @@ function signalFrame(clock){
  ledMaterial.emissive.lerp(hue[Math.max(0,current)],e||motion.thermalVisible?1:.38);
  ledMaterial.color.copy(ledMaterial.emissive).multiplyScalar(.16);const {r:red,g:green,b:blue}=ledMaterial.emissive;
  stripHue.value=[red*.3,green*.3,blue*.3];
- look(mainCamera,e?0:(motion.light-.5)*.49,.16,1.045,0,0);
+ look(mainCamera,e?0:.22*Math.sin(clock*tau/8),.16,1.045,0,0);
  copyFrame(1);$('.product').classList.add('rendered')
 }
 // Three independent helices. A perspective-correct tangent makes the glow face
@@ -4833,7 +4819,7 @@ function choreograph(q,time){
 }
 let bootAt=-1,qNow=journeyProgress;
 let layout;
-let lastMotion=0,lastLight=-1,lastHue=-1,lastHeat=-1,lastZone=-1,settleHeat=0,settleLight=0;
+let lastMotion=0,lastHue=-1,lastZone=-1,heatStart=null,lightStart=null;
 function R(movingView=false){
  restoreSurface();
  const cap=compactDevice?1.32:movingView?1:1.55;
@@ -4885,15 +4871,21 @@ function resize(){
  T=true;scriptState.position=-1;
 }
 resize();
-if(!e){
+const mainPage=!!document.querySelector('.storySubtitle');
+const canShowHero=!e&&(!mainPage||journey.classList.contains('loadingScene'));
+function showHeroCanvas(){
+ r.classList.add('ready');
+ journey.classList.replace('loadingScene','hasScene')||journey.classList.add('hasScene');
+}
+if(canShowHero){
  qNow=journeyProgress;R(false);
- r.classList.add('ready');journey.classList.add('hasScene');
+ showHeroCanvas();
  renderScene=frame;
 }
 measureJourney();
 const sceneSize=new ResizeObserver(resize);
 sceneSize.observe(r);sceneSize.observe(hero);
-let wasMoving=false,previousDual=false,contextLost=false;
+let wasMoving=false,contextLost=false;
 t.addEventListener('webglcontextlost',()=>{
  contextLost=true;
  r.classList.remove('ready');
@@ -4906,7 +4898,7 @@ t.addEventListener('webglcontextrestored',()=>{
 });
 function animate(time){
  requestAnimationFrame(animate);
- const heroVisible=!e&&journeyVisible;
+ const heroVisible=canShowHero&&journeyVisible;
  if(contextLost||document.hidden||time-I<15||(!heroVisible&&!motion.thermalVisible&&!motion.lampVisible)||$('#model').open)return;
  const dt=Math.min(60,time-I);I=time;
  if(!e&&!M)elapsed+=dt;
@@ -4922,34 +4914,25 @@ function animate(time){
   const ambient=!e&&time-lastMotion<3200&&qNow>.015&&!(qNow>.545&&qNow<.692);
   if(changing||movingView!==wasMoving||(!e&&activePanel)||(ambient&&time-motion.stamp>=45)){
    R(movingView);
-   if(!r.classList.contains('ready')){
-    r.classList.add('ready');journey.classList.add('hasScene');
-   }
+   if(!r.classList.contains('ready'))showHeroCanvas();
    motion.stamp=time;wasMoving=movingView;
   }
  }else if(motion.thermalVisible||motion.lampVisible){
-  const scrolling=time-lastPageScroll<92;
-  const wait=motion.thermalVisible?(compactDevice?56:40):36;
-  if(time-motion.stamp<(scrolling?Math.max(wait,100):wait))return;
-  const dual=motion.thermalVisible&&motion.lampVisible;
-  if(dual!==previousDual){lastHeat=lastLight=-1;previousDual=dual}
-
+  const wait=compactDevice?42:31;
+  if(time-motion.stamp<wait)return;
   if(motion.thermalVisible){
-   if(lastHeat!==motion.heat||lastZone!==motion.zone||Math.abs(orbit-spinTarget)>.0005){
-    lastHeat=motion.heat;lastZone=motion.zone;settleHeat=time+1300;
-   }
-   if(time<settleHeat||(!e&&!scrolling&&time-motion.stamp>=80)||lastScene!==1&&!motion.lampVisible){thermalFrame(heat.time.value);motion.stamp=time}
-  }else lastHeat=-1;
+   heatStart??=time;
+   if(!e||lastZone!==motion.zone){thermalFrame((time-heatStart)/1000);lastZone=motion.zone}
+  }
   if(motion.lampVisible){
-   if(lastLight!==motion.light||lastHue!==current){
-    lastLight=motion.light;lastHue=current;settleLight=time+450;
-   }
-   if(time<settleLight||lastScene!==2&&!motion.thermalVisible){signalFrame(heat.time.value);motion.stamp=time}
-  }else lastLight=-1;
+   lightStart??=time;
+   if(!e||lastHue!==current){signalFrame((time-lightStart)/1000);lastHue=current}
+  }
+  motion.stamp=time;
  }
 }
 requestAnimationFrame(animate)
-})().catch(r=>{stageHost.classList.add("still");console.warn("3D",r.message)});})();
+})().catch(r=>{stageHost.classList.add("still");journey.classList.remove("loadingScene");console.warn("3D",r.message)});})();
 /**
  * @license
  * Copyright 2010-2025 Three.js Authors
