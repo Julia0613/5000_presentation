@@ -333,3 +333,44 @@ header .wrap { gap: 20px; }
  #modes .compare3 article>div { min-height:9.2em; padding:16px; }
  #modes .compare3 h3 { margin:5px 0; }
 }
+.journey.hasScene .journeyScene {opacity:calc(1 - var(--meal-photo,0))}
+.journey .storyMeal {background:rgb(255 255 255 / var(--meal-photo,1))}
+.journey.hasScene .storyMeal .storyVisual {visibility:visible;opacity:var(--meal-photo,0)}
+.storyMeal .storyVisual img {object-fit:contain}
+.cutFilm {position:relative;overflow:hidden;width:100%;aspect-ratio:16/9;background:#19120d}
+.compare3 .cutFilm video,#detail .cutFilm video {position:absolute;inset:0 auto auto 0;width:100%;height:300%;opacity:1;object-fit:fill;transform:translateY(var(--cut-offset));pointer-events:none}
+.cutFilm img {display:none;width:100%;height:100%;object-fit:cover}
+.cutFilm.useCutFrames img {display:block;position:relative}
+.compare3 button:has(.cutFilm) canvas,#detail:has(.cutFilm)>canvas {display:none}
+.field3d {background:none}
+
+/* The divider and pizza are two chapters of one continuous panel. */
+.bowlStory {background:#fff;border-radius:var(--radius,24px);margin-bottom:var(--gap);position:relative}
+.bowlStory :is(#basket,#flat) {background:transparent;margin:0;border-radius:0}
+.bowlStory .grid {grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:center}
+.bowlStory #flat .grid {grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}
+.bowlStory .meal {position:relative;isolation:isolate;overflow:hidden;border-radius:16px;aspect-ratio:16/10;background:#241e1a}
+.bowlStory .meal img {display:block;width:100%;height:100%;max-height:none;object-fit:cover}
+.bowlStory #flat {position:relative}
+.bowlStory #flat::before {
+ content:"";position:absolute;inset:0 var(--pad) auto;height:1px;
+ background:linear-gradient(90deg,transparent,#e9e2d9 18%,#ab7848 50%,#e9e2d9 82%,transparent)
+}
+@media(prefers-reduced-motion:no-preference){
+ .bowlStory .meal img {transform:translateY(calc((.5 - var(--sweep,.5))*7%)) scale(1.09)}
+ .bowlStory .meal::after {
+  content:"";position:absolute;inset:0 -35%;pointer-events:none;
+  background:linear-gradient(112deg,transparent 42%,#ffe4b2 50%,transparent 58%);
+  opacity:.18;mix-blend-mode:screen;transform:translateX(calc((var(--sweep,.5) - .5)*124%))
+ }
+ .journey.hasScene .journeyScene .stage canvas {animation:sceneHandoff .24s ease-out both}
+ @keyframes sceneHandoff {from{opacity:0}to{opacity:1}}
+}
+@media(max-width:760px){
+ .bowlStory #basket .grid,.bowlStory #flat .grid {grid-template-columns:minmax(0,1fr);gap:18px}
+ .bowlStory .meal {grid-row:1}
+}
+.journey.hasScene .storyIntro .storyVisual {visibility:visible}
+.journey.hasScene .storyIntro .storyVisual .backup {animation:stillHandoff .24s step-end forwards}
+@keyframes stillHandoff {to{visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.journey.hasScene .storyIntro .storyVisual{visibility:hidden}}

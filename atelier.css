@@ -1,0 +1,99 @@
+.atelier {--bg:#181412;--paper:#f6eee0;--gold:#ffda91;background:var(--bg)}
+.atelier header {background:#171411;color:#fff4e3;border-bottom:1px solid #fff2}
+.atelier header .logo,.atelier footer .logo {filter:brightness(0) invert(1)}
+.atelier header .order {background:#f2d9a6;color:#242017;border-radius:99px}
+.atelier .journey {background:#efeadf}
+.atelier .journeyScene,.atelier .journeyScene::before {background:radial-gradient(ellipse at 74% 66%,#956b38 0%,#42352a 24%,#201c19 51%,#100e0d 82%)}
+.atelier .journeyScene .kitchen {opacity:.11;mix-blend-mode:screen}
+.atelier .storyIntro .chapterCopy {max-width:660px}
+.atelier .storyIntro h1 {color:#ffe6b4;font-size:clamp(48px,6.6vw,112px);letter-spacing:-.08em}
+.atelier .storyIntro h1 span {color:#fff7e6;font-size:clamp(20px,2.4vw,36px);letter-spacing:-.04em}
+.atelier .storyIntro :is(p,.tag),.atelier .storyControl p {color:#fff5e3}
+.atelier .storyIntro strong {font-weight:600;margin-bottom:8px}
+.atelier .goldOrder {border-radius:50px}
+.orbits {position:absolute;inset:0;pointer-events:none;overflow:hidden;perspective:850px;opacity:calc(1 - var(--blackout,0))}
+.orbits i {position:absolute;left:45%;top:12%;width:55%;height:78%;border:1px solid #f5ce864a;border-radius:50%;box-shadow:0 0 17px #ecc07a16;transform:rotateZ(-27deg) rotateY(38deg);animation:orbitLight 9s ease-in-out infinite alternate}
+.orbits i:nth-child(2){animation-delay:-4s;inset:18% auto auto 48%;width:52%}
+.orbits i:nth-child(3){animation-delay:-7s;width:48%;border-color:#f8bc6d66}
+@keyframes orbitLight {to{transform:rotateZ(15deg) rotateY(56deg) translateY(-3%)}}
+.atelier main>section,.atelier main>.wrap,.atelier #thermal,.atelier .tasting {border-radius:3px}
+.atelier #sensor {background:#201a18;color:#fff5e3;padding:clamp(24px,4vw,64px)}
+.atelier #sensor :is(.lead,.triplet p){color:#e8d9cc}
+.atelier #sensor .tag,.atelier #sensor small,.atelier #modes .tag {color:#f2be7e}
+.atelier #sensor .demo {background:#f5ebdb;color:#311f19}
+.atelier #sensor .demo small {color:#59433a}
+.atelier #sensor .triplet>div {border-top:1px solid #76584b;padding-top:12px}
+.atelier #modes {background:#f5ecde;color:#241a16}
+.atelier #modes .tag {color:#9e371f}
+.atelier #modes .lead {color:#513f34}
+.atelier .crustPicker {background:#dfd1c1}
+.atelier .crustPicker button {color:#30231d}
+.atelier .crustPicker [aria-pressed=true]{color:white;background:#7e3020}
+.atelier #modes .compare3 article {background:#38221b;color:white;grid-template-columns: minmax(0,1.35fr) minmax(0,1fr)}
+.atelier #modes .compare3 button {grid-column:2;grid-row:1}
+.atelier #modes .compare3 article>div {grid-column:1;grid-row:1}
+.atelier #smart,.atelier #design,.atelier #spec {background:#f6eee1}
+.atelier .orderRibbon {border-radius:3px;background:linear-gradient(112deg,#c59b5d,#ffebc5 42%,#ecc180);margin:18px 0}
+.atelier footer {color:#fff6e4}
+@media(min-width:1050px){
+ .atelier #sensor .wrap {display:grid;grid-template-columns:1fr 1.45fr;gap:12px 5%}
+ .atelier #sensor :is(.tag,h2,.lead){grid-column:1}
+ .atelier #sensor .probegrid{grid-column:1/-1}
+ .atelier #sensor .lead{grid-column:2;grid-row:1/3;align-self:end;margin:0}
+ .atelier .storyControl .chapterCopy {border-left:2px solid #d5aa5e;padding-left:28px}
+}
+@media(max-width:767px){
+ .atelier .storyIntro h1 {font-size:clamp(42px,11vw,65px)}
+ .atelier .orbits i {left:4%;width:92%;top:48%;height:48%}
+ .atelier #modes .compare3 article {display:flex;flex-direction:column;align-items:stretch}
+ .atelier .storyMeal .chapterCopy {background:linear-gradient(#f6efe3 80%,transparent)}
+}
+.atelier .journey:not(.hasScene) .storyIntro {background:#241c16!important}
+.atelier .storyIntro .chapterCopy {background:radial-gradient(ellipse at 30% 50%,#1d1714f5 0%,#201914df 52%,transparent 77%)}
+.atelier .foodPortrait {position:relative;overflow:hidden;isolation:isolate;perspective:850px}
+.atelier .foodPortrait img {transform:rotateX(var(--tilt,0deg)) translateY(var(--drift,0%)) scale(1.075);transform-origin:center}
+.atelier .foodPortrait::after {content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at var(--light-x,68%) var(--light-y,24%),#ffedbc29,transparent 58%);mix-blend-mode:screen}
+@media(min-width:900px){.atelier #modes>.wrap {display:grid;grid-template-columns: minmax(0, .8fr) minmax(0,1.3fr);column-gap:4%;align-items:center}.atelier #modes .crustPicker{grid-column:1;align-self:start;flex-wrap:wrap}.atelier #modes .compare3{grid-column:2;grid-row:1/3}.atelier #modes .compare3 article{display:flex;flex-direction:column}.atelier #modes .compare3 article>div{align-self:stretch}.atelier #modes .compare3 article button{width:100%}}
+@media(prefers-reduced-motion:reduce){.atelier .foodPortrait img{transform:none}.atelier .orbits i{animation:none}}
+/* Spatial edition */
+body.atelier{--ice:#b6ffeb;--ink:#10171a;--laser:#026654;background:#edf2f2;color:var(--ink)}
+.atelier header{background:#f6faf8f2;color:#11191c;border-bottom:1px solid #263d3825;backdrop-filter:blur(16px)}
+.atelier header .logo{filter:none}.atelier header .order,.atelier .storyActions .goldOrder,.atelier .orderRibbon .goldOrder{background:#143c33;color:white;border:1px solid #204e42;border-radius:8px;box-shadow:none}
+.atelier .journey,.atelier .journey:not(.hasScene) .storyIntro{background:#e2eeed!important}
+.atelier .journey .journeyScene,.atelier .journey .journeyScene::before{background:radial-gradient(ellipse at 70% 55%,#fafdf9 5%,#d1e5e3 36%,#bdd0d3 59%,#ecf3f0 92%)}
+.atelier .journey .journeyScene .kitchen{display:none}.atelier .journey .journeyScene .backlight{background:radial-gradient(ellipse at 33% 48%,#254549,#101a21 59%,#071417)}
+.atelier .journey .storyIntro{background:transparent!important}
+.atelier .storyIntro .chapterCopy{background:none;color:#101b1d}
+.atelier .storyIntro h1{color:#10191d;font-size:clamp(46px,6.8vw,118px);line-height:1;letter-spacing:-.075em}
+.atelier .storyIntro h1 span{display:block;color:#193e37;font-size:clamp(19px,2.1vw,36px);margin-bottom:15px;letter-spacing:-.035em}
+.atelier .storyIntro p,.atelier .storyIntro .tag{color:#19322f}.atelier .storyIntro p{max-width:37ch}
+.atelier .storyIntro .tag,.atelier .eyebrow{font-family:monospace;letter-spacing:.13em}.atelier .storyControl .chapterCopy{border-color:#8cead2}
+.flux{position:absolute!important;inset:0!important;display:block;width:100%!important;height:100%!important;pointer-events:none;z-index:0}.flux.fore{z-index:3}.atelier .journeyScene .stage{z-index:2}
+.atelier #modes{background:radial-gradient(ellipse at 79% 31%,#2c4040,#101a1d 56%);color:#eff9f5;border-radius:0;padding:clamp(24px,4.5vw,76px)}
+.atelier #modes h2,.atelier #sensor h2{font-size:clamp(38px,5.3vw,92px)!important;letter-spacing:-.063em;line-height:1.04}
+.atelier #modes .tag,.atelier #thermal .tag{color:#9df6d9}.atelier #modes .lead{color:#c6d9d4}.atelier .crustPicker{background:transparent;gap:4px}.atelier .crustPicker button{border:1px solid #8da49d77;color:#d9ebe5;border-radius:4px}.atelier .crustPicker button[aria-pressed=true]{background:#affadd;color:#081d15}
+.atelier #modes .compare3 article{background:#1a282b;border:1px solid #67867c;border-radius:4px;box-shadow:0 12px 40px #0004}
+.atelier #modes .compare3 article>div{border:0}.atelier #modes .compare3 :is(h3,p){color:#e1f3eb}.atelier #modes .compare3 small{color:#a7f4d8}
+.atelier #sensor{background:#f5faf7;color:var(--ink)}.atelier #sensor :is(.lead,.triplet p){color:#2c423e}.atelier #sensor .tag,.atelier #sensor small{color:#145c4d}
+.atelier #sensor .demo{background:#dce9e5;color:#142c26}.atelier #sensor .cutaway{position:relative;overflow:hidden}.atelier .cutaway::after{content:"";position:absolute;inset:0 auto 0 0;width:12%;pointer-events:none;background:linear-gradient(90deg,transparent,#baffd740,transparent);transform:translateX(calc(var(--travel,0)*730%))}
+.atelier #thermal{background:radial-gradient(ellipse at 27% 44%,#364743,#172326 52%,#0a161b);color:white}
+.atelier #light{background:#deebe7}.atelier #light .product{isolation:isolate}.atelier #light .product::before{content:"";position:absolute;inset:14% 6%;border-radius:50%;background:radial-gradient(ellipse,var(--aura,#71caff),transparent 68%);filter:blur(20px);opacity:.5;z-index:-1}
+.atelier #smart,.atelier #design,.atelier #spec{background:#f5faf7}.atelier .orderRibbon{background:linear-gradient(108deg,#dbfff0,#9bdece 40%,#dde6fd 75%,#d2fff5);border:0;border-radius:2px}.atelier .orderRibbon :is(p,small){color:#14271f}
+.atelier .foodPortrait img{transform:perspective(950px) rotateY(calc(var(--sway,0)*8deg)) rotateX(calc((var(--travel,.5) - .5)*12deg)) scale(1.05)}
+.atelier .mock,.atelier .unit .gallery,.atelier .demo .cutaway video{transform:perspective(1000px) translateY(calc((.5 - var(--travel,.5))*30px)) rotateY(calc(var(--sway,0)*4deg))}
+.atelier .unit:nth-child(2){translate:0 calc((.5 - var(--travel,.5))*-32px)}.atelier footer{background:#101b1e;color:white}
+@media(min-width:900px){.atelier #modes>.wrap{display:grid;grid-template-columns: minmax(0,.84fr) minmax(0,1.3fr);column-gap:5%;align-items:center}.atelier #modes .crustPicker{grid-column:1;align-self:start;flex-wrap:wrap}.atelier #modes .compare3{grid-column:2;grid-row:1/3}.atelier #modes .compare3 article{display:flex;flex-direction:column}.atelier #modes .compare3 article>button{width:100%}.atelier #modes .compare3 article>div{width:100%}}
+@media(max-width:767px){.atelier #modes{padding:26px 8px}.atelier .storyIntro h1{font-size:clamp(42px,12.4vw,86px)}.atelier .storyIntro .chapterCopy{background:linear-gradient(#e2eeed 79%,transparent);align-self:start;padding-bottom:24px}.atelier .storyMeal .chapterCopy{background:white}.atelier #modes .crustPicker button{white-space:normal}}
+@media(prefers-reduced-motion:reduce){.atelier .flux{display:none}.atelier .foodPortrait img,.atelier .mock,.atelier .unit,.atelier .cutaway video{transform:none;translate:none}}
+.atelier #modes .crustPicker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;width:100%;margin:1rem 0 1.6rem;gap:8px;padding:0}
+.atelier #modes .crustPicker button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:9px;padding:6px 6px 10px;overflow:hidden;font-size:clamp(14px,1.3vw,21px);line-height:1.18;background:#1a2829;transition:transform .28s,background .28s,color .28s}
+.atelier #modes .crustPicker button::before{content:"";display:block;width:100%;aspect-ratio:1.9;background:url(trio.webp) center top / 100% 300% no-repeat;border-radius:2px}
+.atelier #modes .crustPicker button:nth-child(2)::before{background-position:center center}
+.atelier #modes .crustPicker button:nth-child(3)::before{background-position:center bottom}
+.atelier #modes .crustPicker button[aria-pressed=true]{color:#091d17;background:#b1f8d9;transform:translateY(-5px)}
+.atelier #flat .grid>img,.atelier .unit .angles{transform:perspective(1000px) rotateY(calc(var(--sway,0)*5deg)) translateY(calc((.5 - var(--travel,.5))*24px))}
+@media(prefers-reduced-motion:reduce){.atelier #flat .grid>img,.atelier .unit .angles,.atelier #modes .crustPicker button{transition:none;transform:none}}
+body.atelier .journey .storyIntro .chapterCopy :is(p,strong){color:#19322f!important}
+body.atelier #modes .compare3 article[hidden]{display:none}
+body.atelier #detail .switches button,body.atelier #detail .close{color:white;background:#203832}
+body.atelier #detail .switches button[aria-pressed=true]{color:#102a20;background:#adf2d6}

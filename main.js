@@ -15,7 +15,7 @@ $('#model').onclose=()=>{document.body.style.overflow='';$('iframe').removeAttri
 $('#fallback').onclick=()=>{$('#model').close();$('#design').scrollIntoView()};
 $('#model').onclick=e=>{if(e.target===$('#model')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close()}};
 const compactDevice=matchMedia('(max-width: 767px)').matches;
-const videos=all('video');
+const videos=all('video:not(.compare3 video)');
 const warmVideo=new IntersectionObserver(entries=>{
  for(const {target:v,isIntersecting} of entries){
   if(!isIntersecting)continue;
@@ -26,17 +26,7 @@ function attachVideo(v){
  if(!v.dataset.src)return;
  v.preload='auto';v.src=v.dataset.src;delete v.dataset.src;
 }
-let mediaEnabled=false;
-function enableVideos(){
- if(scrollY<1)return;
- mediaEnabled=true;
- window.removeEventListener('scroll',enableVideos);
- for(const v of videos){
-  warmVideo.observe(v.parentElement)
- }
-}
-window.addEventListener('scroll',enableVideos,{passive:true});
-enableVideos();
+for(const v of videos)warmVideo.observe(v.parentElement);
 const active=v=>v.inView&&!v.hold&&!document.hidden;
 // If autoplay is blocked, advance the muted videos via seeks.
 function useFrames(v){
@@ -47,7 +37,7 @@ function useFrames(v){
  },100)
 }
 function play(v){
- if(v.dataset.src){if(!mediaEnabled||!active(v))return;attachVideo(v)}
+ if(v.dataset.src){if(!active(v))return;attachVideo(v)}
  clearTimeout(v.check);
  if(v.frames)return;
  if(!active(v)){v.pause();return}
@@ -106,23 +96,31 @@ scrub.onpointerup=scrub.onpointercancel=scrub.onchange;
 update();
 const film=$('.compare3 video'),tiles=all('.compare3 article'),detail=$('#detail');
 let selection=2;
-function drawCrop(canvas,i){
- if(film.readyState<2)return;
- const h=film.videoHeight/3;
- canvas.getContext('2d').drawImage(film,0,h*i,film.videoWidth,h,0,0,canvas.width,canvas.height);
+const crop=document.createElement('div');
+crop.className='cutFilm';
+const fallback=document.createElement('img');
+fallback.alt='';
+crop.append(film,fallback);
+let filmVisible=false;
+function runFilm(){
+ if(document.hidden||(!filmVisible&&!detail.open)){film.pause();return}
+ if(!film.getAttribute('src'))film.src=film.dataset.src;
+ film.play().catch(()=>{if(film.paused)showCutFallback()});
 }
+function showCutFallback(){
+ fallback.src='cut-'+selection+'.gif';
+ crop.classList.add('useCutFrames');
+}
+film.addEventListener('playing',()=>crop.classList.remove('useCutFrames'));
+film.addEventListener('error',showCutFallback);
+new IntersectionObserver(([entry])=>{filmVisible=entry.isIntersecting;runFilm()}).observe($('.compare3'));
+document.addEventListener('visibilitychange',runFilm);
 function drawTrio(){
- if(detail.open)drawCrop(detail.querySelector('canvas'),selection);
- else drawCrop(tiles[selection].querySelector('canvas'),selection);
-}
-['loadeddata','seeked','pause'].forEach(event=>film.addEventListener(event,drawTrio));
-if(film.requestVideoFrameCallback){
- const tick=()=>{drawTrio();film.requestVideoFrameCallback(tick)};
- film.requestVideoFrameCallback(tick);
-}else{
- let id;
- const tick=()=>{drawTrio();if(!film.paused)id=requestAnimationFrame(tick)};
- film.addEventListener('playing',()=>{cancelAnimationFrame(id);tick()});
+ const host=detail.open?detail:tiles[selection].querySelector('button');
+ if(crop.parentNode!==host)host.insertBefore(crop,host.querySelector('canvas'));
+ crop.style.setProperty('--cut-offset',(-100*selection/3)+'%');
+ if(crop.classList.contains('useCutFrames'))showCutFallback();
+ runFilm();
 }
 function focusMode(i){
  selection=i;
@@ -164,6 +162,7 @@ function paintKitchen(q){
  const phone=innerWidth<=767;
  const focus=band(q,.06,.265,.368,.54);
  const cover=band(q,.005,.14,.192,.33)+band(q,.71,.815,.84,.973);
+ journey.style.setProperty('--meal-photo',beat(q,.80,.94));
  hero.style.setProperty('--blackout',band(q,.05,.22,phone?.54:.64,phone?.73:.80));
  hero.style.setProperty('--shift',focus);
  hero.style.setProperty('--cover',Math.min(1,cover+focus*.36));
@@ -228,37 +227,17 @@ if(!reduced){
   el.classList.add('rise','pending');el.style.transitionDelay=(el.matches('h2')?0:[...el.parentElement.children].indexOf(el)*65)+'ms';rise.observe(el)
  });
 }
-// One reversible changeover between the two layouts of the same seven-litre bowl.
-const well=$('#basket'),wide=$('#flat'),holder=document.createElement('div');
-holder.className='vessel';
-holder.innerHTML='<div class="tasting"><div class="choose"><button aria-pressed="true">С перегородкой</button><button aria-pressed="false">Без перегородки</button></div><div class="pair"></div></div>';
-well.before(holder);holder.querySelector('.pair').append(well,wide);
-const tasting=$('.tasting'),tabs=all('.tasting .choose button');
-let manualDish=0;
-function dishGeometry(){
- const pin=Math.max($('header').offsetHeight,(innerHeight-tasting.offsetHeight+$('header').offsetHeight)/2);
- return [holder.getBoundingClientRect().top-pin,holder.offsetHeight-tasting.offsetHeight]
-}
-function sizeDish(){
- const pin=Math.max($('header').offsetHeight,(innerHeight-tasting.offsetHeight+$('header').offsetHeight)/2);
- holder.classList.toggle('runway',!reduced&&pin+tasting.offsetHeight<=innerHeight+2);
- holder.style.setProperty('--pin',pin+'px');
- showDish()
-}
+// Scroll moves the two chapters through the viewport in document order.
+const bowlChapters=all('.bowlStory section');
 function showDish(){
- const [y,travel]=dishGeometry(),q=travel?ease(((-y/travel)-.23)/.54):manualDish;
- const next=q>.54?1:q<.46?0:holder.last??0;if(holder.last===next)return;holder.last=next;
-
- tabs.forEach((b,k)=>{b.setAttribute('aria-pressed',next===k);[well,wide][k].setAttribute('aria-hidden',next!==k)})
+ for(const chapter of bowlChapters){
+  const media=chapter.querySelector('.meal');
+  const box=media.getBoundingClientRect();
+  if(box.bottom<0||box.top>innerHeight)continue;
+  const travel=clamp((innerHeight-box.top)/(innerHeight+box.height));
+  chapter.style.setProperty('--sweep',travel.toFixed(3));
+ }
 }
-function chooseDish(k){
- const [y,travel]=dishGeometry();
- if(travel)window.scrollTo({top:scrollY+y+k*travel,behavior:'smooth'});
- else{manualDish=k;showDish()}
-}
-tabs.forEach((b,k)=>b.onclick=()=>chooseDish(k));
-new ResizeObserver(sizeDish).observe(tasting);
-window.addEventListener('resize',sizeDish);sizeDish();
 const cuts=all('.triplet>div');
 cuts.forEach((step,k)=>{
  step.setAttribute('role','button');step.tabIndex=0;
@@ -4691,12 +4670,9 @@ function buffer(width,height){
  if(t.width!==width||t.height!==height)n.setDrawingBufferSize(width,height,1);
 }
 function copyFrame(k){
- const directView=!(motion.thermalVisible&&motion.lampVisible);
- if(directView)mountSurface(k);
- else restoreSurface();
+ restoreSurface();
  if(compactDevice)buffer(508,420);else buffer(726,600);
  n.render(i,mainCamera);
- if(directView)return;
  const ctx=videoOut[k],out=ctx.canvas;
  ctx.clearRect(0,0,out.width,out.height);ctx.drawImage(t,0,0,t.width,t.height,0,0,out.width,out.height)
 }
@@ -4872,7 +4848,7 @@ function R(movingView=false){
  if(bootAt<0&&q>=(phone?.544:.533)&&q<.775)bootAt=elapsed;
  controls.value=bootAt<0?(q>.775||q<.41?2:0):Math.min(2,(elapsed-bootAt)/1120);
  if(q<.49)controls.value=2*(1-beat(q,.405,.49));
- const intro=e?0:1-ease(elapsed/1450);
+ const intro=0;
  const pan=beat(q,.07,.35),returning=beat(q,.69,.906);
  opening=.82*beat(q,.105,.36)+.18*beat(q,.78,.95);
  const angle=(.4-.92*pan+.94*returning-.29*intro)*(1-zoom);
@@ -4939,7 +4915,7 @@ function animate(time){
  qNow+=(journeyProgress-qNow)*rate;if(Math.abs(journeyProgress-qNow)<.00015)qNow=journeyProgress;
  
  if(heroVisible){
-  const changing=T||lastScene!==0||scriptState.position!==qNow||(!e&&elapsed<1550);
+  const changing=T||lastScene!==0||scriptState.position!==qNow;
   if(changing)lastMotion=time;
   const movingView=!e&&time-lastMotion<160;
   const activePanel=bootAt>=0&&qNow>=.49&&controls.value<2;
