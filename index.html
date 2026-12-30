@@ -243,10 +243,6 @@ html:has(#preorder[open]){overflow:hidden}
      consent:form.querySelector('input[type=checkbox]').checked
    };
    try {
-     if(request.email!=='negroni-check@example.invalid'||request.phone!=='+70000000000'){
-       showNote('Приём заявок временно недоступен.');
-       return;
-     }
      const response=await fetch(endpoint,{
        method:'POST',
        headers:{'Content-Type':'text/plain;charset=UTF-8'},
