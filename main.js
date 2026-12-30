@@ -4913,7 +4913,7 @@ function R(movingView=false){
  const size=phone?1+.05*cross-.10*opening+.055*focus:1+.12*cross-.115*focus;
  const cx=phone?w/2+Math.min(w*.06,24)*(focus-cross*.55)*(1-zoom):x+(.267*w-x)*focus+(w/2-x)*zoom;
  const cy=(y-(phone?(opening*.095+.04*cross+.08*focus)*h:.045*h*focus))*(1-zoom)+h*.50*zoom;
- const span=phone?Math.min(w*1.28,h*1.33):Math.min(w*.87,h*1.84);
+ const span=phone?Math.min(w*.90,h*1.33):Math.min(w*.87,h*1.84);
  const k=unit*size*(1-zoom)+span*.592/654*zoom;
  const slide=zoom*(phone?.018*(2*beat(q,.525,.7)-1):0);
  s.setViewOffset(1210,1000,605-cx/k,500-cy/k,w/k,h/k);
@@ -4970,7 +4970,13 @@ function animate(time){
  
  if(heroVisible){
   const firstFrame=!r.classList.contains('ready');
-  if(firstFrame)qNow=journeyProgress<.32?0:journeyProgress;
+  if(firstFrame){
+   qNow=journeyProgress;
+   if(qNow>=.55 && qNow<.775){
+    elapsed=Math.max(elapsed,2241);
+    bootAt=elapsed-2240;
+   }
+  }
   const changing=firstFrame||T||lastScene!==0||scriptState.position!==qNow;
   if(changing)lastMotion=time;
   const movingView=!e&&time-lastMotion<160;
