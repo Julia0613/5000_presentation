@@ -104,6 +104,8 @@ crop.className='cutFilm';
 const fallback=document.createElement('img');
 fallback.alt='';
 crop.append(film,fallback);
+const mobileCuts=matchMedia("(max-width:767px)");
+let motionFailed=false;
 let filmVisible=false,filmDelay=0,filmMode=-1,lastFilmTime=0;
 const filmShouldPlay=()=>!document.hidden&&(filmVisible||detail.open);
 function hideCutFallback(){
@@ -113,7 +115,7 @@ function hideCutFallback(){
  fallback.removeAttribute('src');
 }
 function showCutFallback(){
- if(!filmShouldPlay()||filmMode!==selection)return;
+ if(crop.classList.contains("mobileMotion")||!filmShouldPlay()||filmMode!==selection)return;
  const src='cut-'+filmMode+'-motion.webp';
  if(fallback.getAttribute('src')!==src)fallback.src=src;
 }
@@ -138,6 +140,20 @@ function loadSelectedFilm(){
  film.src='cut-'+filmMode+'.mp4';
 }
 function runFilm(){
+ detail.dataset.cut=String(selection);
+ if(mobileCuts.matches&&!motionFailed){
+  film.autoplay=false;
+  if(!film.paused)film.pause();
+  clearTimeout(filmDelay);
+  filmDelay=0;
+  crop.classList.add('mobileMotion');
+  if(filmShouldPlay()){
+   const src='mode-'+selection+'.webp';
+   if(fallback.getAttribute('src')!==src)fallback.src=src;
+  }
+  return;
+ }
+ crop.classList.remove('mobileMotion');
  if(!filmShouldPlay()){
   film.autoplay=false;
   film.pause();
@@ -164,7 +180,7 @@ film.addEventListener('waiting',watchCutPlayback);
 film.addEventListener('pause',watchCutPlayback);
 film.addEventListener('error',showCutFallback);
 const warmFilm=new IntersectionObserver(([entry])=>{
- if(!entry.isIntersecting)return;
+ if(!entry.isIntersecting||mobileCuts.matches)return;
  loadSelectedFilm();
  warmFilm.disconnect();
 },{rootMargin:'540px 0px'});
@@ -172,6 +188,12 @@ warmFilm.observe($('.compare3'));
 new IntersectionObserver(([entry])=>{filmVisible=entry.isIntersecting;runFilm()}).observe(crop);
 document.addEventListener('visibilitychange',runFilm);
 window.addEventListener('pageshow',runFilm);
+mobileCuts.addEventListener('change',runFilm);
+fallback.addEventListener('error',()=>{
+ if(!crop.classList.contains('mobileMotion'))return;
+ motionFailed=true;
+ runFilm();
+});
 function drawTrio(){
  const host=detail.open?detail:tiles[selection].querySelector('button');
  if(crop.parentNode!==host)host.insertBefore(crop,host.querySelector('canvas'));
