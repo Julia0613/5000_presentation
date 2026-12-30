@@ -374,3 +374,14 @@ header .wrap { gap: 20px; }
 .storySubtitle span {display:block;white-space:nowrap}
 @media(max-width:760px){.storySubtitle {font-size:clamp(12px,4vw,16px)}}
 #thermal .field3d canvas {cursor:default;pointer-events:none}
+
+/* Safari may block muted autoplay. Use a full-color animation in that case. */
+.cutFilm.useCutFrames img {opacity:0}
+.cutFilm.useCutFrames::after {
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:var(--cut-fallback) center / cover no-repeat;
+}
+.cutFilm.useCutFrames:has(img[src="cut-0.gif"]) {--cut-fallback:url(cut-0-motion.webp)}
+.cutFilm.useCutFrames:has(img[src="cut-1.gif"]) {--cut-fallback:url(cut-1-motion.webp)}
+.cutFilm.useCutFrames:has(img[src="cut-2.gif"]) {--cut-fallback:url(cut-2-motion.webp)}
+#preorder .lead-test-note {margin:0 0 16px;color:#49423b;line-height:1.45}
