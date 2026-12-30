@@ -14,6 +14,7 @@ html:has(#preorder[open]){overflow:hidden}
 #preorder .field input:focus{outline:none;border-color:var(--red);background:white;box-shadow:0 0 0 3px #e8030a10}
 #preorder .consent{cursor:pointer;display:flex;align-items:flex-start;gap:11px;font-size:13px;font-weight:400}
 #preorder .consent input{accent-color:var(--red);margin:0;width:20px;height:20px;flex:none;cursor:pointer}
+#preorder #preorder-status{color:#4b453f;font-size:14px;line-height:1.45}
 #preorder .red{width:100%;height:50px;font-size:15px;border-radius:14px}
 @media(prefers-reduced-motion:no-preference){
  #preorder[open]{animation:preorder-in .2s ease-out}
@@ -154,12 +155,13 @@ html:has(#preorder[open]){overflow:hidden}
 <dialog id="preorder" aria-labelledby="preorder-title">
 <button class="dismiss" type="button" aria-label="Закрыть форму" autofocus><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
 <div class="tag">Аэрогриль NEGRONI DK-5000</div>
-<h2 id="preorder-title">Оформить предзаказ</h2>
-<form method="dialog" autocomplete="off">
+<h2 id="preorder-title">Заявка на предзаказ</h2>
+<form method="dialog" autocomplete="off" data-leads-endpoint="/api/negroni/lead">
 <label class="field">E-mail<input type="email" placeholder="mail@example.ru" autocapitalize="none" spellcheck="false" required></label>
 <label class="field">Телефон<input type="tel" placeholder="+7 (___) ___-__-__" inputmode="numeric" required></label>
 <label class="consent"><input type="checkbox" required><span>Даю согласие на сбор и обработку моих персональных данных</span></label>
-<button type="submit" class="red">Оформить предзаказ</button>
+<button type="submit" class="red">Отправить заявку</button>
+<p id="preorder-status" role="status" hidden></p>
 </form>
 </dialog>
 <script>
@@ -168,13 +170,17 @@ html:has(#preorder[open]){overflow:hidden}
  const form=dialog.querySelector('form');
  const phone=form.querySelector('input[type=tel]');
  const submit=form.querySelector('button[type=submit]');
- function resetNote(){submit.textContent='Оформить предзаказ'}
+ const status=document.getElementById('preorder-status');
+ let pending=false;
+ function resetNote(){status.hidden=true;status.textContent=''}
+ function showNote(message){status.textContent=message;status.hidden=false}
+ dialog.addEventListener('cancel',e=>{if(pending)e.preventDefault()});
  document.querySelectorAll('[aria-controls="preorder"]').forEach(button=>{
    button.addEventListener('click',()=>dialog.showModal());
  });
- dialog.querySelector('.dismiss').onclick=()=>dialog.close();
+ dialog.querySelector('.dismiss').onclick=()=>{if(!pending)dialog.close()};
  dialog.addEventListener('click',e=>{
-   if(e.target!==dialog)return;
+   if(pending||e.target!==dialog)return;
    const box=dialog.getBoundingClientRect();
    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.close();
  });
@@ -217,10 +223,43 @@ html:has(#preorder[open]){overflow:hidden}
    formatPhone();
    resetNote();
  });
- form.addEventListener('submit',event=>{
+ form.addEventListener('submit',async event=>{
    event.preventDefault();
+   if(pending)return;
    formatPhone();
-   if(form.reportValidity())submit.textContent='Приём заявок пока закрыт';
+   if(!form.reportValidity())return;
+   const endpoint=form.dataset.leadsEndpoint;
+   if(!endpoint){
+     showNote('Приём заявок пока закрыт.');
+     return;
+   }
+   pending=true;
+   resetNote();
+   submit.disabled=true;
+   submit.textContent='Отправляем…';
+   const request={
+     email:form.querySelector('input[type=email]').value.trim(),
+     phone:'+'+phone.value.replace(/\D/g,''),
+     consent:form.querySelector('input[type=checkbox]').checked
+   };
+   try {
+     const response=await fetch(endpoint,{
+       method:'POST',
+       headers:{'Content-Type':'application/json'},
+       body:JSON.stringify(request),
+       signal:AbortSignal.timeout(12000)
+     });
+     if(!response.ok||(await response.json()).ok!==true)throw new Error('Rejected');
+     form.reset();
+     phone.setCustomValidity('');
+     showNote('Заявка отправлена. Спасибо!');
+   } catch {
+     showNote('Не удалось отправить заявку. Проверьте соединение и попробуйте ещё раз.');
+   } finally {
+     pending=false;
+     submit.disabled=false;
+     submit.textContent='Отправить заявку';
+   }
  });
 })();
 </script>
