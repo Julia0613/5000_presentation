@@ -104,8 +104,6 @@ crop.className='cutFilm';
 const fallback=document.createElement('img');
 fallback.alt='';
 crop.append(film,fallback);
-const mobileCuts=matchMedia("(max-width:767px)");
-let motionFailed=false;
 let filmVisible=false,filmDelay=0,filmMode=-1,lastFilmTime=0;
 const filmShouldPlay=()=>!document.hidden&&(filmVisible||detail.open);
 function hideCutFallback(){
@@ -115,7 +113,7 @@ function hideCutFallback(){
  fallback.removeAttribute('src');
 }
 function showCutFallback(){
- if(crop.classList.contains("mobileMotion")||!filmShouldPlay()||filmMode!==selection)return;
+ if(!filmShouldPlay()||filmMode!==selection)return;
  const src='cut-'+filmMode+'-motion.webp';
  if(fallback.getAttribute('src')!==src)fallback.src=src;
 }
@@ -137,23 +135,10 @@ function loadSelectedFilm(){
  lastFilmTime=0;
  film.preload='auto';
  film.poster='cut-'+filmMode+'-poster.webp';
- film.src='cut-'+filmMode+'.mp4';
+ film.src='cut-'+filmMode+(compactDevice?'-mobile':'')+'.mp4';
 }
 function runFilm(){
  detail.dataset.cut=String(selection);
- if(mobileCuts.matches&&!motionFailed){
-  film.autoplay=false;
-  if(!film.paused)film.pause();
-  clearTimeout(filmDelay);
-  filmDelay=0;
-  crop.classList.add('mobileMotion');
-  if(filmShouldPlay()){
-   const src='mode-'+selection+'.webp';
-   if(fallback.getAttribute('src')!==src)fallback.src=src;
-  }
-  return;
- }
- crop.classList.remove('mobileMotion');
  if(!filmShouldPlay()){
   film.autoplay=false;
   film.pause();
@@ -180,7 +165,7 @@ film.addEventListener('waiting',watchCutPlayback);
 film.addEventListener('pause',watchCutPlayback);
 film.addEventListener('error',showCutFallback);
 const warmFilm=new IntersectionObserver(([entry])=>{
- if(!entry.isIntersecting||mobileCuts.matches)return;
+ if(!entry.isIntersecting)return;
  loadSelectedFilm();
  warmFilm.disconnect();
 },{rootMargin:'540px 0px'});
@@ -188,12 +173,6 @@ warmFilm.observe($('.compare3'));
 new IntersectionObserver(([entry])=>{filmVisible=entry.isIntersecting;runFilm()}).observe(crop);
 document.addEventListener('visibilitychange',runFilm);
 window.addEventListener('pageshow',runFilm);
-mobileCuts.addEventListener('change',runFilm);
-fallback.addEventListener('error',()=>{
- if(!crop.classList.contains('mobileMotion'))return;
- motionFailed=true;
- runFilm();
-});
 function drawTrio(){
  const host=detail.open?detail:tiles[selection].querySelector('button');
  if(crop.parentNode!==host)host.insertBefore(crop,host.querySelector('canvas'));
@@ -373,7 +352,14 @@ const app=cycle('.appgrid',3,3300,i=>{
 });
 connect('.how>div',app);$('.real').onclick=()=>app.next();
 for(const el of all('.angles')){
- const views=cycle('[data-demo="'+el.dataset.demo+'"]',3,2650,i=>el.querySelectorAll('img').forEach((im,j)=>im.classList.toggle('on',i===j)));
+ const images=Array.from(el.querySelectorAll('img'));
+ let wanted=0;
+ const views=cycle('[data-demo="'+el.dataset.demo+'"]',images.length,2650,i=>{
+  wanted=i;
+  images[i].decode().then(()=>{
+   if(wanted===i)images.forEach((image,j)=>image.classList.toggle('on',i===j));
+  }).catch(()=>{});
+ });
  const [prev,next]=el.querySelectorAll('button');prev.onclick=()=>views.next(-1);next.onclick=()=>views.next();
  let start;el.onpointerdown=e=>{if(e.target===el){start=e.clientX;el.setPointerCapture(e.pointerId)}};
  el.onpointerup=e=>{if(Math.abs(e.clientX-start)>28)views.next(e.clientX<start?1:-1);start=undefined};el.onpointercancel=()=>start=undefined;
@@ -5119,6 +5105,14 @@ requestAnimationFrame(animate)
   const spread=mobile?Math.min(.91*W,.72*H):Math.min(W*.452,H*.815);
   const width=closed+(spread-closed)*exposure+Math.sin(Math.PI*exposure)*W*.085;
   const height=width/1.4815;
+  if(mobile){
+   const page=scene.querySelector('.mobilePage');
+   const shown=busy&&t<.5?from:into;
+   const src='book-mobile-'+shown+'.jpg';
+   if(page.getAttribute('src')!==src)page.src=src;
+   page.style.top=centerY+'px';page.style.width=width+'px';
+   page.style.transform='translate(-50%,-50%) rotate('+(-6*(1-exposure))+'deg) rotateY('+(busy?Math.sin(t*Math.PI*2)*22:0)+'deg)';
+  }
   const root=width*(open*(mobile?.5:0)-.5*(1-open));
   const shine=Math.sin(move*Math.PI);
   ctx.save();ctx.translate(centerX,centerY);
@@ -5152,7 +5146,7 @@ requestAnimationFrame(animate)
   ctx.save();ctx.rotate((-.112+.016*Math.sin(clock))*(1-exposure));
   ctx.translate(root,(1-exposure)*Math.sin(clock*.97)*4);
   function side(id,left){
-   if(!id&&left||mobile&&!busy&&id&&!left)return;
+   if(mobile||!id&&left)return;
    const img=sheets[id],x=left?-width:0,y=-height/2;
    if(!img.naturalWidth)return;
    ctx.save();ctx.shadowColor='#140700bd';ctx.shadowBlur=busy?0:10;ctx.shadowOffsetY=busy?4:8;
@@ -5164,7 +5158,7 @@ requestAnimationFrame(animate)
   }
   const forward=into>=from;
   side(forward?from:into,true);side(forward?into:from,false);
-  if(busy){
+  if(busy&&!mobile){
    const u=forward?move:1-move,steps=mobile?32:52;
    let x=0,z=0;
    const fold=ctx.createLinearGradient(-width,0,width,0);
