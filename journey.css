@@ -334,10 +334,11 @@ header .wrap { gap: 20px; }
  #modes .compare3 h3 { margin:5px 0; }
 }
 .storyMeal .storyVisual img {object-fit:contain}
-.cutFilm {position:relative;overflow:hidden;width:100%;aspect-ratio:16/9;background:#19120d}
-.compare3 .cutFilm video,#detail .cutFilm video {position:absolute;inset:0 auto auto 0;width:100%;height:300%;opacity:1;object-fit:fill;transform:translateY(var(--cut-offset));pointer-events:none}
-.cutFilm img {display:none;width:100%;height:100%;object-fit:cover}
-.cutFilm.useCutFrames img {display:block;position:relative}
+.cutFilm {position:relative;overflow:hidden;width:100%;aspect-ratio:16/9;background:#19120d url(trio.webp) center bottom / 100% 300% no-repeat}
+.compare3 .cutFilm video,#detail .cutFilm video {position:absolute;inset:0;width:100%;height:100%;opacity:0;object-fit:cover;pointer-events:none}
+.compare3 .cutFilm video.is-ready,#detail .cutFilm video.is-ready {opacity:1}
+.cutFilm img {position:absolute;inset:0;display:none;width:100%;height:100%;object-fit:cover}
+.cutFilm.useCutFrames img {display:block}
 .compare3 button:has(.cutFilm) canvas,#detail:has(.cutFilm)>canvas {display:none}
 .field3d {background:none}
 
@@ -360,28 +361,16 @@ header .wrap { gap: 20px; }
   background:linear-gradient(112deg,transparent 42%,#ffe4b2 50%,transparent 58%);
   opacity:.18;mix-blend-mode:screen;transform:translateX(calc((var(--sweep,.5) - .5)*124%))
  }
- .journey.hasScene .journeyScene .stage canvas {animation:sceneHandoff .46s ease-out both}
- @keyframes sceneHandoff {from{opacity:0}to{opacity:1}}
+ .journey.hasScene .journeyScene .stage canvas {animation:sceneHandoff .23s ease-out both}
+ @keyframes sceneHandoff {from{opacity:.9}to{opacity:1}}
 }
 @media(max-width:760px){
  .bowlStory #basket .grid,.bowlStory #flat .grid {grid-template-columns:minmax(0,1fr);gap:18px}
  .bowlStory .meal {grid-row:1}
 }
 /* Keep the static backup and the live renderer mutually exclusive. */
-.journey.loadingScene .storyVisual {visibility:hidden}
 .journey:not(.hasScene) .journeyScene .stage canvas {visibility:hidden}
 .storyIntro p .storySubtitle {display:block;text-wrap:wrap}
 .storySubtitle span {display:block;white-space:nowrap}
 @media(max-width:760px){.storySubtitle {font-size:clamp(12px,4vw,16px)}}
 #thermal .field3d canvas {cursor:default;pointer-events:none}
-
-/* Safari may block muted autoplay. Use a full-color animation in that case. */
-.cutFilm.useCutFrames img {opacity:0}
-.cutFilm.useCutFrames::after {
- content:"";position:absolute;inset:0;pointer-events:none;
- background:var(--cut-fallback) center / cover no-repeat;
-}
-.cutFilm.useCutFrames:has(img[src="cut-0.gif"]) {--cut-fallback:url(cut-0-motion.webp)}
-.cutFilm.useCutFrames:has(img[src="cut-1.gif"]) {--cut-fallback:url(cut-1-motion.webp)}
-.cutFilm.useCutFrames:has(img[src="cut-2.gif"]) {--cut-fallback:url(cut-2-motion.webp)}
-#preorder .lead-test-note {margin:0 0 16px;color:#49423b;line-height:1.45}
