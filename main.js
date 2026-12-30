@@ -219,6 +219,7 @@ function paintKitchen(q){
  const cover=band(q,.005,.14,.192,.33)+band(q,.71,.815,.84,.973);
  hero.style.setProperty('--blackout',band(q,.05,.22,phone?.54:.64,phone?.73:.80));
  hero.style.setProperty('--shift',focus);
+ hero.style.setProperty('--opening-frame-opacity',1-beat(q,.17,.31));
  hero.style.setProperty('--cover',Math.min(1,cover+focus*.36));
 }
 function direct(q){
@@ -4937,7 +4938,7 @@ t.addEventListener('webglcontextrestored',()=>{
 });
 function animate(time){
  requestAnimationFrame(animate);
- const heroVisible=!e&&journeyVisible&&(journeyProgress>.025||r.classList.contains('ready'));
+ const heroVisible=!e&&journeyVisible;
  if(contextLost||document.hidden||time-I<15||(!heroVisible&&!motion.thermalVisible&&!motion.lampVisible)||$('#model').open)return;
  const dt=Math.min(60,time-I);I=time;
  if(!e&&!M)elapsed+=dt;
@@ -4946,14 +4947,16 @@ function animate(time){
  qNow+=(journeyProgress-qNow)*rate;if(Math.abs(journeyProgress-qNow)<.00015)qNow=journeyProgress;
  
  if(heroVisible){
-  const changing=T||lastScene!==0||scriptState.position!==qNow;
+  const firstFrame=!r.classList.contains('ready');
+  if(firstFrame)qNow=journeyProgress<.32?0:journeyProgress;
+  const changing=firstFrame||T||lastScene!==0||scriptState.position!==qNow;
   if(changing)lastMotion=time;
   const movingView=!e&&time-lastMotion<160;
   const activePanel=bootAt>=0&&qNow>=.49&&controls.value<2;
   const ambient=!e&&time-lastMotion<3200&&qNow>.015&&!(qNow>.545&&qNow<.692);
   if(changing||movingView!==wasMoving||(!e&&activePanel)||(ambient&&time-motion.stamp>=45)){
    R(movingView);
-   if(!r.classList.contains('ready'))showHeroCanvas();
+   if(firstFrame)showHeroCanvas();
    motion.stamp=time;wasMoving=movingView;
   }
  }else if(motion.thermalVisible||motion.lampVisible){
