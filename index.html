@@ -57,6 +57,16 @@ html:has(#preorder[open]){overflow:hidden}
  width:100%;height:var(--story-height);max-height:none;aspect-ratio:auto;background:#181412;
 }
 .journey .storyDetail .storyVisual img {width:100%;height:100%;object-fit:contain}
+@media(prefers-reduced-motion:no-preference) {
+ .journey .storyDetail .storyVisual {overflow:hidden}
+ .journey .storyDetail .storyVisual img {
+  width:min(100%,calc(var(--story-height) * 2.115));height:auto;
+  max-width:none;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+ }
+}
+@media(max-width:767px) and (prefers-reduced-motion:no-preference) {
+ .journey .storyDetail .storyVisual img {width:min(103.45%,calc(var(--story-height) * 1.529))}
+}
 @media (prefers-reduced-motion:reduce) {
  .journey .storyDetail .storyVisual {height:auto;aspect-ratio:9/5}
 }
