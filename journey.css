@@ -334,9 +334,8 @@ header .wrap { gap: 20px; }
  #modes .compare3 h3 { margin:5px 0; }
 }
 .storyMeal .storyVisual img {object-fit:contain}
-.cutFilm {position:relative;overflow:hidden;width:100%;aspect-ratio:16/9;background:#19120d url(trio.webp) center bottom / 100% 300% no-repeat}
-.compare3 .cutFilm video,#detail .cutFilm video {position:absolute;inset:0;width:100%;height:100%;opacity:0;object-fit:cover;pointer-events:none}
-.compare3 .cutFilm video.is-ready,#detail .cutFilm video.is-ready {opacity:1}
+.cutFilm {position:relative;overflow:hidden;width:100%;aspect-ratio:16/9;background:#19120d}
+.compare3 .cutFilm video,#detail .cutFilm video {position:absolute;inset:0;width:100%;height:100%;opacity:1;object-fit:cover;pointer-events:none}
 .cutFilm img {position:absolute;inset:0;display:none;width:100%;height:100%;object-fit:cover}
 .cutFilm.useCutFrames img {display:block}
 .compare3 button:has(.cutFilm) canvas,#detail:has(.cutFilm)>canvas {display:none}
@@ -361,8 +360,6 @@ header .wrap { gap: 20px; }
   background:linear-gradient(112deg,transparent 42%,#ffe4b2 50%,transparent 58%);
   opacity:.18;mix-blend-mode:screen;transform:translateX(calc((var(--sweep,.5) - .5)*124%))
  }
- .journey.hasScene .journeyScene .stage canvas {animation:sceneHandoff .23s ease-out both}
- @keyframes sceneHandoff {from{opacity:.9}to{opacity:1}}
 }
 @media(max-width:760px){
  .bowlStory #basket .grid,.bowlStory #flat .grid {grid-template-columns:minmax(0,1fr);gap:18px}

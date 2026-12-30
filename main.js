@@ -104,7 +104,7 @@ crop.className='cutFilm';
 const fallback=document.createElement('img');
 fallback.alt='';
 crop.append(film,fallback);
-let filmVisible=false,filmDelay=0,filmMode=-1;
+let filmVisible=false,filmDelay=0,filmMode=-1,lastFilmTime=0;
 const filmShouldPlay=()=>!document.hidden&&(filmVisible||detail.open);
 function hideCutFallback(){
  clearTimeout(filmDelay);
@@ -117,61 +117,64 @@ function showCutFallback(){
  const src='cut-'+filmMode+'-motion.webp';
  if(fallback.getAttribute('src')!==src)fallback.src=src;
 }
-fallback.onload=()=>{if(filmShouldPlay())crop.classList.add('useCutFrames')};
-function waitForFilm(){
+fallback.onload=()=>{
+ if(filmShouldPlay()&&fallback.getAttribute('src')==='cut-'+selection+'-motion.webp')crop.classList.add('useCutFrames');
+};
+function watchCutPlayback(){
  if(!filmDelay&&filmShouldPlay())filmDelay=setTimeout(()=>{
   filmDelay=0;
   showCutFallback();
- },6000);
+ },1000);
 }
 function loadSelectedFilm(){
- if(filmMode!==selection){
-  film.classList.remove('is-ready');
-  hideCutFallback();
-  film.defaultMuted=film.muted=film.playsInline=true;
-  filmMode=selection;
-  film.preload='auto';
-  film.src='cut-'+filmMode+'.mp4';
- }
+ if(filmMode===selection)return;
+ hideCutFallback();
+ film.classList.remove('is-ready');
+ film.defaultMuted=film.muted=film.playsInline=true;
+ filmMode=selection;
+ lastFilmTime=0;
+ film.preload='auto';
+ film.poster='cut-'+filmMode+'-poster.webp';
+ film.src='cut-'+filmMode+'.mp4';
 }
 function runFilm(){
  if(!filmShouldPlay()){
+  film.autoplay=false;
   film.pause();
   hideCutFallback();
   return;
  }
  loadSelectedFilm();
- if(!film.paused&&film.readyState>=HTMLMediaElement.HAVE_FUTURE_DATA)return;
+ film.autoplay=true;
+ watchCutPlayback();
+ if(!film.paused)return;
  const mode=filmMode;
- waitForFilm();
  film.play().catch(error=>{
   if(mode===filmMode&&error.name!=='AbortError')showCutFallback();
  });
 }
-film.addEventListener('playing',()=>{
+film.addEventListener('timeupdate',()=>{
+ if(!filmShouldPlay()||film.paused||film.seeking||film.currentTime===lastFilmTime)return;
+ lastFilmTime=film.currentTime;
  film.classList.add('is-ready');
  hideCutFallback();
 });
-film.addEventListener('waiting',waitForFilm);
+film.addEventListener('canplay',()=>{if(filmShouldPlay()&&film.paused)runFilm()});
+film.addEventListener('waiting',watchCutPlayback);
+film.addEventListener('pause',watchCutPlayback);
 film.addEventListener('error',showCutFallback);
-const filmSection=$('.compare3');
 const warmFilm=new IntersectionObserver(([entry])=>{
  if(!entry.isIntersecting)return;
  loadSelectedFilm();
  warmFilm.disconnect();
 },{rootMargin:'540px 0px'});
-warmFilm.observe(filmSection);
-new IntersectionObserver(([entry])=>{filmVisible=entry.isIntersecting;runFilm()}).observe(filmSection);
+warmFilm.observe($('.compare3'));
+new IntersectionObserver(([entry])=>{filmVisible=entry.isIntersecting;runFilm()}).observe(crop);
 document.addEventListener('visibilitychange',runFilm);
 window.addEventListener('pageshow',runFilm);
 function drawTrio(){
  const host=detail.open?detail:tiles[selection].querySelector('button');
  if(crop.parentNode!==host)host.insertBefore(crop,host.querySelector('canvas'));
- crop.style.backgroundPosition='center '+selection*50+'%';
- if(filmMode!==selection){
-  film.classList.remove('is-ready');
-  hideCutFallback();
- }
  runFilm();
 }
 function focusMode(i){
@@ -4913,17 +4916,11 @@ function resize(){
  T=true;scriptState.position=-1;
 }
 resize();
-const mainPage=!!document.querySelector('.storySubtitle');
-const canShowHero=!e&&(!mainPage||journey.classList.contains('loadingScene'));
 function showHeroCanvas(){
  r.classList.add('ready');
- journey.classList.replace('loadingScene','hasScene')||journey.classList.add('hasScene');
+ journey.classList.add('hasScene');
 }
-if(canShowHero){
- qNow=journeyProgress;R(false);
- showHeroCanvas();
- renderScene=frame;
-}
+if(!e)renderScene=frame;
 measureJourney();
 const sceneSize=new ResizeObserver(resize);
 sceneSize.observe(r);sceneSize.observe(hero);
@@ -4940,7 +4937,7 @@ t.addEventListener('webglcontextrestored',()=>{
 });
 function animate(time){
  requestAnimationFrame(animate);
- const heroVisible=canShowHero&&journeyVisible;
+ const heroVisible=!e&&journeyVisible&&(journeyProgress>.025||r.classList.contains('ready'));
  if(contextLost||document.hidden||time-I<15||(!heroVisible&&!motion.thermalVisible&&!motion.lampVisible)||$('#model').open)return;
  const dt=Math.min(60,time-I);I=time;
  if(!e&&!M)elapsed+=dt;
@@ -4974,7 +4971,7 @@ function animate(time){
  }
 }
 requestAnimationFrame(animate)
-})().catch(r=>{stageHost.classList.add("still");journey.classList.remove("loadingScene");console.warn("3D",r.message)});})();
+})().catch(r=>{stageHost.classList.add("still");console.warn("3D",r.message)});})();
 /**
  * @license
  * Copyright 2010-2025 Three.js Authors
